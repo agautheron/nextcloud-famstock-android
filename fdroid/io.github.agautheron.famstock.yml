@@ -1,7 +1,7 @@
 # Metadata for the F-Droid main repository.
 # To submit: fork https://gitlab.com/fdroid/fdroiddata, copy this file to
 # metadata/io.github.agautheron.famstock.yml and open a merge request
-# (see README.md, "Publishing on F-Droid").
+# (optional: the GitHub-hosted F-Droid repository needs none of this, see README.md).
 Categories:
   - Inventory
 License: GPL-3.0-or-later

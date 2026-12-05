@@ -59,22 +59,39 @@ unit tests (debug APK uploaded as an artifact), and an end-to-end job that insta
 FamStock server app and runs the sync engine against it. Runs on every push and weekly; Dependabot
 updates Gradle dependencies and actions.
 
-## Publishing on F-Droid
+## Publishing on F-Droid (hosted on GitHub)
 
-F-Droid builds the app from source and signs it. Once this repository is public:
+Everything stays on GitHub: each release also updates **your own F-Droid repository**, published on
+GitHub Pages by `.github/workflows/release.yml`.
 
-1. Push a tag matching `versionName` (`git tag v1.0.0 && git push origin v1.0.0`);
-   `.github/workflows/release.yml` also attaches an APK to a GitHub release.
-2. Fork [fdroiddata](https://gitlab.com/fdroid/fdroiddata), copy
-   `fdroid/io.github.agautheron.famstock.yml` to `metadata/`, check it with
-   `fdroid readmeta && fdroid lint io.github.agautheron.famstock && fdroid build -v -l io.github.agautheron.famstock`
-   (or let the merge-request pipeline do it) and open a merge request.
-3. Later versions: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add
-   `fastlane/metadata/android/*/changelogs/<versionCode>.txt`, tag. F-Droid picks up new tags
-   automatically (`UpdateCheckMode: Tags`).
+One-time setup:
 
-Store texts and icon are in `fastlane/metadata/android/` (screenshots go in
+1. Create a signing key (keep the file and passwords safe: every update must be signed with it):
+   ```bash
+   keytool -genkeypair -v -keystore famstock.jks -alias famstock -keyalg RSA -keysize 4096 -validity 10000
+   base64 -w0 famstock.jks   # value of the KEYSTORE_BASE64 secret
+   ```
+2. In *Settings → Secrets and variables → Actions*: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`,
+   `KEY_ALIAS` (`famstock`), `KEY_PASSWORD`.
+3. *Settings → Pages → Source: GitHub Actions* (Pages needs the repository to be public on a free plan).
+
+Each release: bump `versionCode` / `versionName` in `app/build.gradle.kts`, add
+`fastlane/metadata/android/*/changelogs/<versionCode>.txt`, then `git tag vX.Y.Z && git push origin vX.Y.Z`.
+The workflow builds and signs the APK, attaches it to a GitHub release and refreshes the F-Droid index.
+
+On the phone, in the F-Droid app: *Settings → Repositories → +* and enter
+`https://agautheron.github.io/nextcloud-famstock-android/repo`. FamStock then installs and updates like
+any F-Droid app.
+
+Store texts and icon come from `fastlane/metadata/android/` (screenshots go in
 `images/phoneScreenshots/`).
+
+### Optional: the main F-Droid catalogue
+
+To be listed in the official catalogue as well (built and signed by F-Droid), the only way is a merge
+request on [fdroiddata](https://gitlab.com/fdroid/fdroiddata), which is hosted on GitLab: copy
+`fdroid/io.github.agautheron.famstock.yml` to its `metadata/` folder. This is not required for the
+GitHub-hosted repository above.
 
 ---
 
@@ -86,9 +103,12 @@ au retour du réseau, avec gestion des conflits), gère **plusieurs comptes Next
 et les **étiquettes QR** (scan, partage, impression). Il faut l'application FamStock (1.1 ou plus) sur
 le serveur Nextcloud.
 
-Compilation : `./gradlew :app:assembleDebug`. Publication sur F-Droid : voir la section
-« Publishing on F-Droid » ci-dessus (tag, puis merge request sur fdroiddata avec le fichier
-`fdroid/io.github.agautheron.famstock.yml`).
+Compilation : `./gradlew :app:assembleDebug`. Publication : tout reste sur GitHub. À chaque tag,
+la CI publie l'APK signé dans une release GitHub et met à jour un dépôt F-Droid hébergé sur GitHub Pages.
+Dans l'app F-Droid, il suffit d'ajouter une fois le dépôt
+`https://agautheron.github.io/nextcloud-famstock-android/repo`. Mise en place (clé de signature,
+secrets, Pages) : voir « Publishing on F-Droid » ci-dessus. Le catalogue officiel F-Droid (sur GitLab)
+reste possible, mais il est facultatif.
 
 ## License
 
