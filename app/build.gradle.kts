@@ -13,7 +13,11 @@ val keystore = Properties().apply { if (keystoreFile.exists()) keystoreFile.inpu
 
 android {
     namespace = "io.github.agautheron.famstock"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "io.github.agautheron.famstock"
