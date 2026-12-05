@@ -73,14 +73,25 @@ jobs:
           php-version: '8.4'
           extensions: gd, zip, intl, sqlite3, pdo_sqlite, mbstring, curl, xml
           tools: none
-      - name: Get Nextcloud and FamStock
+      - name: Get the FamStock server app
+        id: app
         env:
-          TOKEN: ${{ secrets.FAMSTOCK_SERVER_TOKEN || github.token }}
+          TOKEN: ${{ secrets.FAMSTOCK_SERVER_TOKEN }}
+        run: |
+          url="https://github.com/${SERVER_REPO}.git"
+          [ -n "$TOKEN" ] && url="https://x-access-token:${TOKEN}@github.com/${SERVER_REPO}.git"
+          if GIT_TERMINAL_PROMPT=0 git clone --depth 1 "$url" famstock-server; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::${SERVER_REPO} is not readable (private?): end-to-end test skipped. Make it public or add a FAMSTOCK_SERVER_TOKEN secret."
+          fi
+      - name: Get Nextcloud
+        if: steps.app.outputs.ok == 'true'
         run: |
           git clone --depth 1 --branch "$NC_BRANCH" --recurse-submodules --shallow-submodules https://github.com/nextcloud/server.git server
-          git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/${SERVER_REPO}.git" server/apps/famstock \
-            || git clone --depth 1 "https://github.com/${SERVER_REPO}.git" server/apps/famstock
+          mv famstock-server server/apps/famstock
       - name: Install Nextcloud
+        if: steps.app.outputs.ok == 'true'
         working-directory: server
         run: |
           php occ maintenance:install --database sqlite --admin-user admin --admin-pass admin
@@ -88,6 +99,7 @@ jobs:
           php -S localhost:8080 > ../php-server.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:8080/status.php && break; sleep 1; done
       - name: Sync engine against the server
+        if: steps.app.outputs.ok == 'true'
         env:
           FAMSTOCK_TEST_SERVER: http://localhost:8080
           FAMSTOCK_TEST_USER: admin
