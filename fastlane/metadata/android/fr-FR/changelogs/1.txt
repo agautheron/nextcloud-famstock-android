@@ -1,0 +1,1 @@
+Première version : inventaire hors ligne avec synchronisation, gestion des conflits, plusieurs comptes, photos, étiquettes QR (scan, partage, impression), catégories et champs personnalisés, prêts avec rappels de retard.
