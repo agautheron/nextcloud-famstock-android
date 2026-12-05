@@ -70,9 +70,7 @@ android {
     lint {
         abortOnError = true
         checkReleaseBuilds = false
-        // also print the findings in the CI log
         textReport = true
-        textOutput = file("stdout")
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "ObsoleteLintCustomCheck")
     }
 

@@ -9,7 +9,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 class MainActivity : ComponentActivity() {
@@ -27,10 +27,10 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun FamStockRoot(vm: AppViewModel = viewModel()) {
     val snackbar = remember { SnackbarHostState() }
-    val context = LocalContext.current
+    val resources = LocalResources.current
     LaunchedEffect(Unit) {
         vm.messages.collect { m ->
-            snackbar.showSnackbar(if (m.arg != null) context.getString(m.text, m.arg) else context.getString(m.text))
+            snackbar.showSnackbar(if (m.arg != null) resources.getString(m.text, m.arg) else resources.getString(m.text))
         }
     }
     BackHandler(enabled = vm.canGoBack) { vm.back() }
