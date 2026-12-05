@@ -63,6 +63,8 @@ jobs:
     # The server app repository must be readable (public, or a token in FAMSTOCK_SERVER_TOKEN)
     env:
       SERVER_REPO: agautheron/nextcloud-famstock
+      # branch of the server app to test against (repository variable, default: main)
+      SERVER_REF: ${{ vars.FAMSTOCK_SERVER_REF || 'main' }}
       NC_BRANCH: stable35
     steps:
       - uses: actions/checkout@v4
@@ -83,7 +85,7 @@ jobs:
         run: |
           url="https://github.com/${SERVER_REPO}.git"
           [ -n "$TOKEN" ] && url="https://x-access-token:${TOKEN}@github.com/${SERVER_REPO}.git"
-          if GIT_TERMINAL_PROMPT=0 git clone --depth 1 "$url" famstock-server; then
+          if GIT_TERMINAL_PROMPT=0 git clone --depth 1 --branch "$SERVER_REF" "$url" famstock-server; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::${SERVER_REPO} is not readable (private?): end-to-end test skipped. Make it public or add a FAMSTOCK_SERVER_TOKEN secret."

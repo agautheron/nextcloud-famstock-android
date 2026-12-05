@@ -24,7 +24,59 @@ data class Category(
     val sizeLabel: String = "",
     val sizeHint: String = "",
     val sortOrder: Int = 0,
+    /** Extra information recorded for the items of this category. */
+    val fields: List<CategoryField> = emptyList(),
 )
+
+/** Types of the extra fields of a category. */
+val FIELD_TYPES = listOf("text", "number", "date", "bool")
+
+@Serializable
+data class CategoryField(
+    /** Stable identifier, assigned by the server (empty for a new field). */
+    val key: String = "",
+    val label: String,
+    val type: String = "text",
+)
+
+/** Sent to create a category (the server assigns the key). */
+@Serializable
+data class NewCategory(
+    val name: String,
+    val icon: String = "",
+    val sizeLabel: String = "",
+    val sizeHint: String = "",
+    val fields: List<CategoryField> = emptyList(),
+)
+
+/**
+ * An item lent to someone ([LENT]) or borrowed from someone ([BORROWED]).
+ * Dates are `YYYY-MM-DD`; [returned] is null while the loan is in progress.
+ */
+@Serializable
+data class Loan(
+    val id: String,
+    val direction: String = LENT,
+    val person: String,
+    val contact: String = "",
+    val start: String,
+    val due: String? = null,
+    val returned: String? = null,
+    val notes: String = "",
+    /** Who recorded the loan (set by the server, receives the reminders). */
+    val by: String? = null,
+) {
+    val isActive: Boolean get() = returned == null
+    val isLent: Boolean get() = direction == LENT
+
+    /** In progress and its return date is before [today] (`YYYY-MM-DD`). */
+    fun isOverdue(today: String): Boolean = returned == null && due != null && due < today
+
+    companion object {
+        const val LENT = "lent"
+        const val BORROWED = "borrowed"
+    }
+}
 
 /** The fields a user edits; sent as-is to the server on create and update. */
 @Serializable
@@ -40,6 +92,10 @@ data class ItemFields(
     val purchaseDate: String? = null,
     val price: Double? = null,
     val notes: String = "",
+    /** Values of the category's extra fields, by field key ("1" for yes). */
+    val extra: Map<String, String> = emptyMap(),
+    /** Whole loan history, oldest first; at most one in progress. */
+    val loans: List<Loan> = emptyList(),
 )
 
 @Serializable
@@ -56,6 +112,8 @@ data class Item(
     val purchaseDate: String? = null,
     val price: Double? = null,
     val notes: String = "",
+    val extra: Map<String, String> = emptyMap(),
+    val loans: List<Loan> = emptyList(),
     val hasPhoto: Boolean = false,
     val createdBy: String? = null,
     val createdAt: Long = 0,
@@ -67,14 +125,43 @@ data class Item(
     /** Created on this device and not sent to the server yet. */
     val isLocal: Boolean get() = id < 0
 
-    fun fields() = ItemFields(category, name, brand, owner, size, quantity, location, state, purchaseDate, price, notes)
+    fun fields() = ItemFields(category, name, brand, owner, size, quantity, location, state, purchaseDate, price, notes, extra, loans)
 
     fun withFields(f: ItemFields) = copy(
         category = f.category, name = f.name, brand = f.brand, owner = f.owner, size = f.size,
         quantity = f.quantity, location = f.location, state = f.state, purchaseDate = f.purchaseDate,
-        price = f.price, notes = f.notes,
+        price = f.price, notes = f.notes, extra = f.extra, loans = f.loans,
     )
+
+    /** The loan in progress, if any. */
+    val activeLoan: Loan? get() = loans.lastOrNull { it.isActive }
+
+    /** Borrowed from someone and already given back: no longer in the household. */
+    val isGivenBack: Boolean
+        get() = activeLoan == null && loans.lastOrNull()?.let { it.direction == Loan.BORROWED } == true
 }
+
+/** Loan filters of the inventory list. */
+enum class LoanFilter { ALL, LENT, BORROWED, OVERDUE, GIVEN_BACK }
+
+/** Whether [item] is shown with [filter]; given-back items only appear in their own filter. */
+fun LoanFilter.matches(item: Item, today: String): Boolean {
+    val loan = item.activeLoan
+    return when (this) {
+        LoanFilter.ALL -> !item.isGivenBack
+        LoanFilter.LENT -> loan?.isLent == true
+        LoanFilter.BORROWED -> loan != null && !loan.isLent
+        LoanFilter.OVERDUE -> loan?.isOverdue(today) == true
+        LoanFilter.GIVEN_BACK -> item.isGivenBack
+    }
+}
+
+/** People already entered in loans, most recent first, with their last contact. */
+fun knownPeople(items: List<Item>): List<Pair<String, String>> =
+    items.flatMap { it.loans }
+        .sortedByDescending { it.start }
+        .distinctBy { it.person.lowercase() }
+        .map { it.person to it.contact }
 
 /** Answer of `GET items?since=`. */
 @Serializable
@@ -82,15 +169,25 @@ data class Changes(
     val items: List<Item> = emptyList(),
     val deleted: List<Long> = emptyList(),
     val categories: List<Category> = emptyList(),
+    /** Optional API parts the server supports (empty before FamStock 1.2). */
+    val features: List<String> = emptyList(),
     val serverTime: Long,
     val full: Boolean,
 )
+
+/** Values of the server's `features`. */
+object Features {
+    const val CREATE_CATEGORIES = "create-categories"
+    const val FIELDS = "fields"
+    const val LOANS = "loans"
+}
 
 /** `famstock` entry of the server capabilities. */
 @Serializable
 data class FamStockCapability(
     val version: String = "",
     val apiVersion: Int = 0,
+    val features: List<String> = emptyList(),
     val access: Boolean = false,
 )
 
@@ -161,6 +258,8 @@ data class SyncProblem(
 data class StoreState(
     val items: List<Item> = emptyList(),
     val categories: List<Category> = emptyList(),
+    /** What the server supports, from the last pull (see [Features]). */
+    val features: List<String> = emptyList(),
     /** `serverTime` of the last pull, sent back as `since`. */
     val lastServerTime: Long? = null,
     /** Device time (ms) of the last successful sync. */
@@ -172,9 +271,51 @@ data class StoreState(
     /** Local id -> server id, so screens opened on a local item keep working. */
     val idAliases: Map<Long, Long> = emptyMap(),
 ) {
+    fun supports(feature: String): Boolean = feature in features
     fun resolveId(id: Long): Long = idAliases[id] ?: id
     fun item(id: Long): Item? = resolveId(id).let { real -> items.firstOrNull { it.id == real } }
     fun category(key: String): Category? = categories.firstOrNull { it.key == key }
     fun hasPending(id: Long): Boolean = pending.any { it.itemId == id }
     fun conflictFor(id: Long): Conflict? = resolveId(id).let { real -> conflicts.firstOrNull { it.itemId == real } }
 }
+
+/** Starts a loan; refused (returns null) while another one is in progress or without a name. */
+fun List<Loan>.startLoan(
+    direction: String,
+    person: String,
+    start: String,
+    due: String? = null,
+    contact: String = "",
+    notes: String = "",
+    id: String = newLoanId(),
+): List<Loan>? {
+    if (any { it.isActive } || person.isBlank()) return null
+    if (due != null && due < start) return null
+    return this + Loan(id, direction, person.trim(), contact.trim(), start, due, null, notes.trim())
+}
+
+/** Marks the loan in progress as returned on [date]. */
+fun List<Loan>.endLoan(date: String): List<Loan> =
+    map { if (it.isActive) it.copy(returned = maxOf(date, it.start)) else it }
+
+/** Changes the expected return date of the loan in progress (null removes it). */
+fun List<Loan>.changeDue(due: String?): List<Loan> =
+    map { if (it.isActive && (due == null || due >= it.start)) it.copy(due = due) else it }
+
+private val loanIdChars = ('a'..'z') + ('0'..'9')
+
+fun newLoanId(): String = (1..16).map { loanIdChars.random() }.joinToString("")
+
+/** A loan whose return date has passed, to remind the person who recorded it. */
+data class Reminder(val item: Item, val loan: Loan) {
+    /** Changes when the loan is extended, so a new reminder is sent if it is late again. */
+    val key: String get() = "${item.id}/${loan.id}@${loan.due}"
+}
+
+/** Overdue loans recorded by [user] (or not yet sent to the server, so recorded here). */
+fun StoreState.overdueReminders(user: String, today: String): List<Reminder> =
+    items.mapNotNull { item ->
+        item.activeLoan
+            ?.takeIf { it.isOverdue(today) && (it.by == null || it.by.equals(user, ignoreCase = true)) }
+            ?.let { Reminder(item, it) }
+    }

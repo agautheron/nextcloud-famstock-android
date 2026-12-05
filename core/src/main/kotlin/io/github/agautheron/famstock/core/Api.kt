@@ -120,6 +120,10 @@ class FamStockApi(private val login: ServerLogin, private val http: OkHttpClient
 
     fun categories(): List<Category> = json.decodeFromJsonElement(call(request(app("categories"))))
 
+    /** Any allowed user may create a category; the server returns it with its key. */
+    fun createCategory(category: NewCategory): Category =
+        json.decodeFromJsonElement(call(request(app("categories"), "POST", json.encodeToString(NewCategory.serializer(), category).toRequestBody(JSON_TYPE))))
+
     fun changes(since: Long?): Changes =
         json.decodeFromJsonElement(call(request(app("items", if (since != null) mapOf("since" to since.toString()) else emptyMap()))))
 

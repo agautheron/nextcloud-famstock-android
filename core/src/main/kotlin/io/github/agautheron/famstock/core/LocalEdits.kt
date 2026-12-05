@@ -103,3 +103,7 @@ fun StoreState.dismissProblems(): StoreState = copy(problems = emptyList())
 /** Local paths of pictures still waiting to be uploaded. */
 fun StoreState.pendingPhotoPaths(): Set<String> =
     pending.filterIsInstance<PendingOp.SetPhoto>().map { it.path }.toSet()
+
+/** A category just created on the server, added without waiting for the next sync. */
+fun StoreState.addCategory(category: Category): StoreState =
+    copy(categories = (categories.filter { it.key != category.key } + category).sortedWith(compareBy({ it.sortOrder }, { it.id })))

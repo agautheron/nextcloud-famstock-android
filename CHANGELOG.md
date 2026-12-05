@@ -11,4 +11,8 @@ First release.
 - Categories managed on the server (icons, size labels and hints).
 - Photos from the camera or the gallery, resized on the device; thumbnails kept for offline use.
 - QR labels: scan to open an item, share or print a label.
+- Create categories with extra fields (text, number, date, yes/no) and fill them in on each item
+  (FamStock 1.2 on the server).
+- Loans: lend or borrow an item, return it, change the due date, history, filters (lent, borrowed,
+  overdue, given back), name suggestions; local notification when a loan is overdue.
 - English and French.

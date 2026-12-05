@@ -1,8 +1,7 @@
 # FamStock for Android
 
 Android client for [FamStock](https://github.com/agautheron/nextcloud-famstock), the family
-equipment inventory app for Nextcloud (shoes, bikes, skis, ski boots and any category the
-administrator adds).
+equipment inventory app for Nextcloud (shoes, bikes, skis, ski boots and any category you add).
 
 *Version française plus bas.*
 
@@ -14,9 +13,16 @@ administrator adds).
 - **Photos** from the camera or the gallery (resized to 1600 px on the device).
 - **QR labels**: scan a label printed from Nextcloud or from the app to open the item; share or print
   a label from an item.
+- **Your own categories** with **extra fields** (text, number, date, yes/no), created from the app
+  (needs a connection: the server assigns the category key).
+- **Loans**: lend an item or record one you borrowed (who, contact, return date), filter lent,
+  borrowed, overdue or given-back items, keep the history; a **notification** reminds the person who
+  recorded the loan when the return date has passed (computed on the device, so it also works offline).
 - English and French; no Google services, no tracking.
 
 Requirements: Android 8.0+, and the FamStock app (1.1 or later) enabled on the Nextcloud server.
+Categories created from the app, extra fields and loans need FamStock 1.2; with an older server they
+are simply not shown.
 
 ## Build
 
@@ -100,8 +106,10 @@ GitHub-hosted repository above.
 Application Android de [FamStock](https://github.com/agautheron/nextcloud-famstock), l'inventaire
 d'équipement familial pour Nextcloud. Elle fonctionne **hors ligne** (les modifications sont envoyées
 au retour du réseau, avec gestion des conflits), gère **plusieurs comptes Nextcloud**, les **photos**
-et les **étiquettes QR** (scan, partage, impression). Il faut l'application FamStock (1.1 ou plus) sur
-le serveur Nextcloud.
+et les **étiquettes QR** (scan, partage, impression), la **création de catégories** avec leurs
+**champs supplémentaires**, et les **prêts / emprunts** (historique, filtres, notification de retard
+calculée sur l'appareil). Il faut l'application FamStock (1.1 ou plus, 1.2 pour les catégories, les
+champs et les prêts) sur le serveur Nextcloud.
 
 Compilation : `./gradlew :app:assembleDebug`. Publication : tout reste sur GitHub. À chaque tag,
 la CI publie l'APK signé dans une release GitHub et met à jour un dépôt F-Droid hébergé sur GitHub Pages.

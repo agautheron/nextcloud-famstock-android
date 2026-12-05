@@ -78,7 +78,13 @@ import androidx.print.PrintHelper
 import io.github.agautheron.famstock.R
 import io.github.agautheron.famstock.core.Conflict
 import io.github.agautheron.famstock.core.ITEM_STATES
+import io.github.agautheron.famstock.core.Features
 import io.github.agautheron.famstock.core.Item
+import io.github.agautheron.famstock.core.Loan
+import io.github.agautheron.famstock.core.knownPeople
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import io.github.agautheron.famstock.core.ItemFields
 import io.github.agautheron.famstock.data.labelBitmap
 import io.github.agautheron.famstock.data.qrBitmap
@@ -119,6 +125,8 @@ fun ItemScreen(vm: AppViewModel, screen: Screen.Edit, snackbar: SnackbarHostStat
     var purchaseDate by rememberSaveable { mutableStateOf(initial.purchaseDate.orEmpty()) }
     var price by rememberSaveable { mutableStateOf(priceText(initial.price)) }
     var notes by rememberSaveable { mutableStateOf(initial.notes) }
+    var extra by rememberJsonSaveable(MapSerializer(String.serializer(), String.serializer())) { initial.extra }
+    var loans by rememberJsonSaveable(ListSerializer(Loan.serializer())) { initial.loans }
     var newPhoto by rememberSaveable { mutableStateOf<String?>(null) }
     var photoRemoved by rememberSaveable { mutableStateOf(false) }
     var showErrors by rememberSaveable { mutableStateOf(false) }
@@ -132,7 +140,11 @@ fun ItemScreen(vm: AppViewModel, screen: Screen.Edit, snackbar: SnackbarHostStat
     val priceValue = priceTrimmed.toDoubleOrNull()?.takeIf { it in 0.0..1_000_000.0 }
     val dateValid = purchaseDate.isBlank() || runCatching { LocalDate.parse(purchaseDate.trim()) }.isSuccess
     val nameError = name.isBlank()
-    val valid = !nameError && quantityValue != null && (priceTrimmed.isEmpty() || priceValue != null) && dateValid && category.isNotBlank()
+    val extraFields = state.category(category)?.fields.orEmpty()
+    val extraValid = extraFields.all { extraError(it, extra[it.key].orEmpty()) == null }
+    val valid = !nameError && quantityValue != null && (priceTrimmed.isEmpty() || priceValue != null) && dateValid && category.isNotBlank() && extraValid
+    val today = remember { todayIso() }
+    val people = remember(state.items) { knownPeople(state.items) }
 
     val cameraFile = remember { File(context.cacheDir, "camera/capture.jpg").also { it.parentFile?.mkdirs() } }
     val cameraUri = remember { FileProvider.getUriForFile(context, context.packageName + ".fileprovider", cameraFile) }
@@ -155,6 +167,9 @@ fun ItemScreen(vm: AppViewModel, screen: Screen.Edit, snackbar: SnackbarHostStat
             purchaseDate = purchaseDate.trim().ifEmpty { null },
             price = if (priceTrimmed.isEmpty()) null else priceValue?.let { Math.round(it * 100) / 100.0 },
             notes = notes.trim(),
+            // values of fields hidden by an administrator are kept as they are
+            extra = extra.filterKeys { k -> extraFields.none { it.key == k } } + cleanExtra(extraFields, extra),
+            loans = loans,
         )
         val photo = when {
             newPhoto != null -> PhotoChange.New(newPhoto!!)
@@ -294,6 +309,7 @@ fun ItemScreen(vm: AppViewModel, screen: Screen.Edit, snackbar: SnackbarHostStat
                 onSelect = { condition = it },
                 modifier = Modifier.fillMaxWidth(),
             )
+            ExtraFieldsEditor(extraFields, extra, { extra = it }, showErrors)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = purchaseDate, onValueChange = { purchaseDate = it },
@@ -323,6 +339,16 @@ fun ItemScreen(vm: AppViewModel, screen: Screen.Edit, snackbar: SnackbarHostStat
                 minLines = 3,
                 modifier = Modifier.fillMaxWidth(),
             )
+            if (state.supports(Features.LOANS) || loans.isNotEmpty()) {
+                LoansSection(
+                    loans = loans,
+                    onChange = { loans = it },
+                    people = people,
+                    today = today,
+                    // a borrowed item is not ours: lending it on is allowed, but an item we lent is not "borrowed"
+                    allowBorrow = loans.all { it.direction == Loan.BORROWED },
+                )
+            }
             Button(onClick = ::save, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.save)) }
             if (item != null && (item.createdBy != null || item.isLocal)) {
                 Text(

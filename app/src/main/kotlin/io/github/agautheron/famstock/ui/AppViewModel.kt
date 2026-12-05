@@ -10,14 +10,17 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.agautheron.famstock.R
 import io.github.agautheron.famstock.core.ApiException
+import io.github.agautheron.famstock.core.Category
 import io.github.agautheron.famstock.core.Conflict
 import io.github.agautheron.famstock.core.Credentials
 import io.github.agautheron.famstock.core.FamStockApi
 import io.github.agautheron.famstock.core.ItemFields
 import io.github.agautheron.famstock.core.ItemLinks
 import io.github.agautheron.famstock.core.LoginFlow
+import io.github.agautheron.famstock.core.NewCategory
 import io.github.agautheron.famstock.core.ServerLogin
 import io.github.agautheron.famstock.core.StoreState
+import io.github.agautheron.famstock.core.addCategory
 import io.github.agautheron.famstock.core.createItem
 import io.github.agautheron.famstock.core.deleteItem
 import io.github.agautheron.famstock.core.dismissProblems
@@ -29,6 +32,7 @@ import io.github.agautheron.famstock.core.setPhoto
 import io.github.agautheron.famstock.core.updateItem
 import io.github.agautheron.famstock.data.Account
 import io.github.agautheron.famstock.data.AccountList
+import io.github.agautheron.famstock.data.LoanReminders
 import io.github.agautheron.famstock.data.SyncStatus
 import io.github.agautheron.famstock.data.SyncWorker
 import io.github.agautheron.famstock.data.importPhoto
@@ -100,6 +104,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _messages = MutableSharedFlow<UiMessage>(extraBufferCapacity = 8)
     val messages: SharedFlow<UiMessage> = _messages
 
+    /** Emitted when a loan with a return date is saved: time to ask for the notification permission. */
+    private val _askNotifications = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val askNotifications: SharedFlow<Unit> = _askNotifications
+
     var screen by mutableStateOf<Screen>(if (accounts.value.current == null) Screen.AddAccount else Screen.Inventory)
         private set
     private val backStack = ArrayDeque<Screen>()
@@ -157,6 +165,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             runCatching { graph.api(target).revokeAppPassword() }
             graph.accounts.remove(target.id)
             graph.deleteAccountData(target.id)
+            LoanReminders.forget(getApplication(), target.id)
         }.invokeOnCompletion {
             viewModelScope.launch {
                 if (graph.accounts.state.value.accounts.isEmpty()) {
@@ -223,6 +232,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         login = LoginState.Idle
     }
 
+    // ------------------------------------------------------------ categories
+
+    /** Creating a category needs the server (it assigns the key); [onDone] gets it, or null on failure. */
+    fun createCategory(category: NewCategory, onDone: (Category?) -> Unit) {
+        val a = account.value ?: return onDone(null)
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching { graph.api(a).createCategory(category) } }
+            result.onSuccess { created ->
+                graph.store(a.id).update { it.addCategory(created) }
+                message(R.string.category_created, created.name)
+            }.onFailure { e ->
+                if (e is ApiException && e.status in 400..499) {
+                    message(R.string.category_refused, e.errors.values.firstOrNull() ?: e.message)
+                } else {
+                    message(R.string.category_offline)
+                }
+            }
+            onDone(result.getOrNull())
+        }
+    }
+
     // ------------------------------------------------------------ items
 
     private fun edit(transform: (StoreState) -> StoreState) {
@@ -232,6 +262,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun saveItem(id: Long?, fields: ItemFields, photo: PhotoChange) {
+        if (fields.loans.any { it.isActive && it.due != null }) _askNotifications.tryEmit(Unit)
         if (id == null) {
             edit { it.createItem(fields, (photo as? PhotoChange.New)?.path, System.currentTimeMillis()).first }
         } else {

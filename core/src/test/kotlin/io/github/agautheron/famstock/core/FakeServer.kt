@@ -52,12 +52,12 @@ class FakeServer : SyncApi {
         net("changes")
         val now = ++time
         return if (since == null) {
-            Changes(items.values.toList(), emptyList(), categories.toList(), now, full = true)
+            Changes(items.values.toList(), emptyList(), categories.toList(), serverTime = now, full = true)
         } else {
             Changes(
                 items.values.filter { it.updatedAt >= since },
                 tombstones.filterValues { it >= since }.keys.toList(),
-                categories.toList(), now, full = false,
+                categories.toList(), serverTime = now, full = false,
             )
         }
     }

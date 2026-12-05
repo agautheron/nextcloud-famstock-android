@@ -1,5 +1,10 @@
 package io.github.agautheron.famstock.ui
 
+import io.github.agautheron.famstock.core.Item
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -112,3 +117,39 @@ fun categoryTitle(icon: String, name: String): String = listOf(icon, name).filte
 
 @Composable
 fun stateText(state: String): String = stringResource(stateLabel(state))
+
+/** Today as `YYYY-MM-DD`, the format of loan dates. */
+fun todayIso(): String = LocalDate.now().toString()
+
+/** `YYYY-MM-DD` shown in the user's locale ("20 nov. 2026"); left as is when unreadable. */
+fun formatDate(iso: String?): String {
+    if (iso.isNullOrBlank()) return ""
+    return runCatching { LocalDate.parse(iso).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) }.getOrDefault(iso)
+}
+
+@StringRes
+fun fieldTypeLabel(type: String): Int = when (type) {
+    "number" -> R.string.field_number
+    "date" -> R.string.field_date
+    "bool" -> R.string.field_bool
+    else -> R.string.field_text
+}
+
+val OverdueColor = Color(0xFFC62828)
+val LentColor = Color(0xFF1565C0)
+val BorrowedColor = Color(0xFF6A1B9A)
+
+/** One line describing the loan state of an item, or null when there is nothing to say. */
+@Composable
+fun loanSummary(item: Item, today: String): Pair<String, Color>? {
+    val loan = item.activeLoan
+    if (loan == null) {
+        return if (item.isGivenBack) "↩ " + stringResource(R.string.loan_given_back_to, item.loans.last().person) to MaterialTheme.colorScheme.outline else null
+    }
+    val who = stringResource(if (loan.isLent) R.string.loan_lent_to else R.string.loan_borrowed_from, loan.person)
+    return when {
+        loan.isOverdue(today) -> "⚠ $who · " + stringResource(R.string.loan_overdue_since, formatDate(loan.due)) to OverdueColor
+        loan.due != null -> (if (loan.isLent) "🤝 " else "📥 ") + "$who · " + stringResource(R.string.loan_until, formatDate(loan.due)) to (if (loan.isLent) LentColor else BorrowedColor)
+        else -> (if (loan.isLent) "🤝 " else "📥 ") + who to (if (loan.isLent) LentColor else BorrowedColor)
+    }
+}

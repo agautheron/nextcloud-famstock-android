@@ -74,7 +74,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import io.github.agautheron.famstock.R
+import io.github.agautheron.famstock.core.Features
 import io.github.agautheron.famstock.core.Item
+import io.github.agautheron.famstock.core.LoanFilter
+import io.github.agautheron.famstock.core.matches
 import io.github.agautheron.famstock.core.StoreState
 import io.github.agautheron.famstock.data.Account
 import io.github.agautheron.famstock.data.SyncStatus
@@ -90,19 +93,28 @@ fun InventoryScreen(vm: AppViewModel, snackbar: SnackbarHostState) {
     var category by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var owner by rememberSaveable { mutableStateOf<String?>(null) }
+    var loanFilter by rememberSaveable { mutableStateOf(LoanFilter.ALL) }
     var confirmLogout by remember { mutableStateOf<Account?>(null) }
+    var newCategory by remember { mutableStateOf(false) }
+    val today = remember { todayIso() }
 
     val scanPrompt = stringResource(R.string.scan_prompt)
     val scanner = rememberLauncherForActivityResult(ScanContract()) { result -> vm.openScanned(result.contents) }
 
     val running = status == SyncStatus.Running
     val owners = remember(state.items) { state.items.map { it.owner }.filter { it.isNotBlank() }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER) }
-    val shown = remember(state.items, category, query, owner) {
+    val showLoans = state.supports(Features.LOANS) || state.items.any { it.loans.isNotEmpty() }
+    val overdue = remember(state.items) { state.items.count { LoanFilter.OVERDUE.matches(it, today) } }
+    val shown = remember(state.items, category, query, owner, loanFilter) {
         val q = query.trim().lowercase()
         state.items
             .filter { category == null || it.category == category }
             .filter { owner == null || it.owner == owner }
-            .filter { q.isEmpty() || listOf(it.name, it.brand, it.owner, it.size, it.location, it.notes).any { f -> f.lowercase().contains(q) } }
+            .filter { loanFilter.matches(it, today) }
+            .filter { i ->
+                q.isEmpty() || (listOf(i.name, i.brand, i.owner, i.size, i.location, i.notes) + i.extra.values + i.loans.map { it.person })
+                    .any { f -> f.lowercase().contains(q) }
+            }
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
     }
 
@@ -174,19 +186,31 @@ fun InventoryScreen(vm: AppViewModel, snackbar: SnackbarHostState) {
                                 label = { Text(categoryTitle(c.icon, c.name) + " · " + state.items.count { it.category == c.key }) },
                             )
                         }
+                        if (state.supports(Features.CREATE_CATEGORIES)) {
+                            item {
+                                FilterChip(
+                                    selected = false,
+                                    onClick = { newCategory = true },
+                                    label = { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.category_new), modifier = Modifier.size(18.dp)) },
+                                )
+                            }
+                        }
                     }
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         OutlinedTextField(
                             value = query,
                             onValueChange = { query = it },
                             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                             placeholder = { Text(stringResource(R.string.search)) },
                             singleLine = true,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                         )
-                        OwnerFilter(owners, owner) { owner = it }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            OwnerFilter(owners, owner) { owner = it }
+                            if (showLoans) LoanFilterChip(loanFilter, overdue) { loanFilter = it }
+                        }
                     }
                 }
                 if (shown.isEmpty()) {
@@ -207,10 +231,18 @@ fun InventoryScreen(vm: AppViewModel, snackbar: SnackbarHostState) {
                         conflict = state.conflictFor(item.id) != null,
                         thumb = vm.thumbFile(item.id, item.revision),
                         access = access,
+                        today = today,
                         onClick = { vm.navigate(Screen.Edit(item.id)) },
                     )
                 }
             }
+        }
+    }
+
+    if (newCategory) {
+        CategoryDialog(vm, onDismiss = { newCategory = false }) { created ->
+            newCategory = false
+            category = created.key
         }
     }
 
@@ -297,6 +329,33 @@ private fun OwnerFilter(owners: List<String>, selected: String?, onSelect: (Stri
 }
 
 @Composable
+private fun loanFilterLabel(filter: LoanFilter, overdue: Int): String = when (filter) {
+    LoanFilter.ALL -> stringResource(R.string.loans_all)
+    LoanFilter.LENT -> stringResource(R.string.loans_lent)
+    LoanFilter.BORROWED -> stringResource(R.string.loans_borrowed)
+    LoanFilter.OVERDUE -> if (overdue > 0) stringResource(R.string.loans_overdue_count, overdue) else stringResource(R.string.loans_overdue)
+    LoanFilter.GIVEN_BACK -> stringResource(R.string.loans_given_back)
+}
+
+@Composable
+private fun LoanFilterChip(selected: LoanFilter, overdue: Int, onSelect: (LoanFilter) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        FilterChip(
+            selected = selected != LoanFilter.ALL,
+            onClick = { open = true },
+            label = { Text(loanFilterLabel(selected, overdue), maxLines = 1, color = if (selected == LoanFilter.ALL && overdue > 0) OverdueColor else Color.Unspecified) },
+            trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null) },
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            LoanFilter.entries.forEach { f ->
+                DropdownMenuItem(text = { Text(loanFilterLabel(f, overdue)) }, onClick = { open = false; onSelect(f) })
+            }
+        }
+    }
+}
+
+@Composable
 private fun StatusPanel(
     state: StoreState,
     status: SyncStatus,
@@ -367,6 +426,7 @@ private fun ItemCard(
     conflict: Boolean,
     thumb: java.io.File?,
     access: PhotoAccess?,
+    today: String,
     onClick: () -> Unit,
 ) {
     Card(onClick = onClick, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
@@ -401,6 +461,9 @@ private fun ItemCard(
             }
             if (item.location.isNotBlank()) {
                 Text("📍 " + item.location, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            loanSummary(item, today)?.let { (text, color) ->
+                Text(text, style = MaterialTheme.typography.bodySmall, color = color, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }

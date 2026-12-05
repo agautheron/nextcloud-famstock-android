@@ -64,4 +64,45 @@ class ServerIntegrationTest {
         assertTrue(store.current.items.none { it.id == created.id })
         assertTrue(runCatching { api.item(created.id) }.exceptionOrNull() is ApiException)
     }
+
+    @Test fun categoriesFieldsAndLoans() {
+        assumeTrue("FAMSTOCK_TEST_SERVER not set", server != null && user != null && password != null)
+        val api = FamStockApi(ServerLogin(server!!, user!!, password!!), OkHttpClient())
+        assertTrue(Features.LOANS in api.capability()!!.features)
+
+        val store = OfflineStore(File(tmp.root, "store2.json"))
+        val engine = SyncEngine(api.asSyncApi(), store, PhotoCache(File(tmp.root, "thumbs2")))
+        engine.sync()
+        assertTrue(store.current.supports(Features.CREATE_CATEGORIES))
+
+        val category = api.createCategory(NewCategory("Android luges", "🛷", fields = listOf(
+            CategoryField(label = "Length", type = "number"), CategoryField(label = "Brakes", type = "bool"))))
+        store.update { it.addCategory(category) }
+        assertEquals(listOf("length", "brakes"), store.current.category(category.key)!!.fields.map { it.key })
+
+        // offline: an item with extra values, lent, then returned
+        val loans = emptyList<Loan>().startLoan(Loan.LENT, "Paul", "2026-11-01", due = "2026-11-15", contact = "06")!!
+        val local = store.update {
+            it.createItem(ItemFields(category = category.key, name = "Luge", extra = mapOf("length" to "110", "brakes" to "1"), loans = loans), null, 0).first
+        }.items.first { it.isLocal }
+        engine.sync()
+        val created = store.current.item(local.id)!!
+        val onServer = api.item(created.id)
+        assertEquals("110", onServer.extra["length"])
+        assertEquals("Paul", onServer.activeLoan!!.person)
+        assertEquals(user, onServer.activeLoan!!.by)
+
+        store.update { it.updateItem(created.id, created.fields().copy(loans = created.loans.endLoan("2026-11-20"))) }
+        engine.sync()
+        assertEquals("2026-11-20", api.item(created.id).loans.single().returned)
+
+        // two loans in progress are refused and reported, not lost silently
+        val twoActive = created.loans + Loan("zz", person = "Léa", start = "2026-12-01") + Loan("yy", person = "Tom", start = "2026-12-02")
+        store.update { it.updateItem(created.id, store.current.item(created.id)!!.fields().copy(loans = twoActive)) }
+        engine.sync()
+        assertTrue(store.current.problems.any { it.itemName == "Luge" })
+
+        api.delete(created.id, null)
+        assertTrue(runCatching { api.item(created.id) }.isFailure)
+    }
 }

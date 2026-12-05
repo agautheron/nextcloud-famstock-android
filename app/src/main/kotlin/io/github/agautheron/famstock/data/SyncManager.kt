@@ -55,6 +55,8 @@ class SyncManager(private val graph: AppGraph) {
                 SyncStatus.Failed(SyncStatus.Reason.SERVER, e.message)
             }
             set(account.id, result)
+            // overdue loans are known offline too
+            runCatching { LoanReminders.update(graph.context, account, graph) }
             result == SyncStatus.Idle
         }
     }

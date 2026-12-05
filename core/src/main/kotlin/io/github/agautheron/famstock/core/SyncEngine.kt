@@ -251,6 +251,7 @@ internal fun StoreState.merge(changes: Changes, now: Long): StoreState {
         pending = newPending,
         conflicts = conflicts.filter { it.itemId in alive },
         problems = newProblems,
+        features = changes.features,
         lastServerTime = changes.serverTime,
         lastSyncAt = now,
     )
