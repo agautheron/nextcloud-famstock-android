@@ -1,0 +1,28 @@
+# Metadata for the F-Droid main repository.
+# To submit: fork https://gitlab.com/fdroid/fdroiddata, copy this file to
+# metadata/io.github.agautheron.famstock.yml and open a merge request
+# (see README.md, "Publishing on F-Droid").
+Categories:
+  - Inventory
+License: GPL-3.0-or-later
+SourceCode: https://github.com/agautheron/nextcloud-famstock-android
+IssueTracker: https://github.com/agautheron/nextcloud-famstock-android/issues
+Changelog: https://github.com/agautheron/nextcloud-famstock-android/blob/HEAD/CHANGELOG.md
+
+AutoName: FamStock
+
+RepoType: git
+Repo: https://github.com/agautheron/nextcloud-famstock-android.git
+
+Builds:
+  - versionName: 1.0.0
+    versionCode: 1
+    commit: v1.0.0
+    subdir: app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.0.0
+CurrentVersionCode: 1

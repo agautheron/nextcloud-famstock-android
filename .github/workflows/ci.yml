@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '17 5 * * 1'   # weekly, to catch breakage from new dependency versions
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Sync engine (JVM tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Strings up to date (en + fr)
+        run: python3 tools/strings.py --check
+      - run: ./gradlew -PcoreOnly :core:test
+
+  android:
+    name: Android build, lint and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build, unit tests, lint
+        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: famstock-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
+
+  server:
+    name: Against a real Nextcloud + FamStock
+    runs-on: ubuntu-latest
+    # The server app repository must be readable (public, or a token in FAMSTOCK_SERVER_TOKEN)
+    env:
+      SERVER_REPO: agautheron/nextcloud-famstock
+      NC_BRANCH: stable35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, zip, intl, sqlite3, pdo_sqlite, mbstring, curl, xml
+          tools: none
+      - name: Get Nextcloud and FamStock
+        env:
+          TOKEN: ${{ secrets.FAMSTOCK_SERVER_TOKEN || github.token }}
+        run: |
+          git clone --depth 1 --branch "$NC_BRANCH" --recurse-submodules --shallow-submodules https://github.com/nextcloud/server.git server
+          git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/${SERVER_REPO}.git" server/apps/famstock \
+            || git clone --depth 1 "https://github.com/${SERVER_REPO}.git" server/apps/famstock
+      - name: Install Nextcloud
+        working-directory: server
+        run: |
+          php occ maintenance:install --database sqlite --admin-user admin --admin-pass admin
+          php occ app:enable famstock
+          php -S localhost:8080 > ../php-server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:8080/status.php && break; sleep 1; done
+      - name: Sync engine against the server
+        env:
+          FAMSTOCK_TEST_SERVER: http://localhost:8080
+          FAMSTOCK_TEST_USER: admin
+          FAMSTOCK_TEST_PASSWORD: admin
+        run: ./gradlew -PcoreOnly :core:test --tests '*ServerIntegrationTest*'
+      - name: Server log on failure
+        if: failure()
+        run: tail -n 80 server/data/nextcloud.log php-server.log || true

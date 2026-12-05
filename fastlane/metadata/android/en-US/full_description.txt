@@ -1,0 +1,11 @@
+<p>Keep track of the whole family's equipment — shoes, bikes, skis, ski boots and any category your Nextcloud administrator adds — with sizes per person, quantity, location, condition, purchase date and price, notes and a photo.</p>
+<p>FamStock for Android is the companion of the <b>FamStock</b> app for Nextcloud, which must be installed on your server. The inventory is shared by everyone allowed on the server.</p>
+<ul>
+<li><b>Works offline</b>: browse the inventory and add or change items without network; changes are sent automatically when you are back online.</li>
+<li><b>Conflicts handled</b>: if someone else changed the same item, you choose which version to keep.</li>
+<li><b>Several Nextcloud accounts</b> (e.g. family and club).</li>
+<li><b>QR labels</b>: print a label for the skis or the shoe box, scan it to open the item.</li>
+<li>Take a photo or pick one from the gallery; search and filter by category and owner.</li>
+<li>Secure login with Nextcloud Login Flow (works with two-factor authentication); the app password is encrypted on the device.</li>
+</ul>
+<p>English and French.</p>
