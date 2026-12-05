@@ -1,0 +1,93 @@
+# Your own F-Droid repository, hosted on GitHub Pages: add
+# https://agautheron.github.io/nextcloud-famstock-android/repo in the F-Droid app
+# (Settings > Repositories) and updates arrive with each release.
+#
+# Rebuilt from every APK attached to the GitHub releases, signed with the same
+# key as the APKs (secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS,
+# KEY_PASSWORD), then pushed to the gh-pages branch.
+# One-time setup: Settings > Pages > Source: "Deploy from a branch", gh-pages, / (root).
+name: F-Droid repository
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fdroid-repo
+  cancel-in-progress: false
+
+jobs:
+  fdroid-repo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the signing key
+        id: key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::no signing key: F-Droid repository not published"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v7
+        if: steps.key.outputs.ok == 'true'
+        with:
+          python-version: '3.12'
+      - name: Build the repository index
+        if: steps.key.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          pip install --quiet fdroidserver
+          mkdir -p site && cd site
+          echo "$KEYSTORE_BASE64" | base64 -d > keystore.jks
+          url="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/repo"
+          cat > config.yml <<CFG
+          repo_url: $url
+          repo_name: FamStock
+          repo_description: Android app of FamStock, the family equipment inventory for Nextcloud.
+          repo_icon: icon.png
+          sdk_path: $ANDROID_HOME
+          keystore: keystore.jks
+          repo_keyalias: $KEY_ALIAS
+          keystorepass: $KEYSTORE_PASSWORD
+          keypass: $KEY_PASSWORD
+          CFG
+          chmod 600 config.yml keystore.jks
+          mkdir -p repo metadata/io.github.agautheron.famstock
+          mkdir -p repo/icons && cp ../fastlane/metadata/android/en-US/images/icon.png repo/icons/icon.png
+          cp -r ../fastlane/metadata/android/* metadata/io.github.agautheron.famstock/
+          printf 'AuthorName: agautheron\nLicense: GPL-3.0-or-later\nSourceCode: https://github.com/%s\nCategories:\n  - Inventory\n' \
+            "$GITHUB_REPOSITORY" > metadata/io.github.agautheron.famstock.yml
+          # every APK ever released, so users can also downgrade
+          for tag in $(gh release list --repo "$GITHUB_REPOSITORY" --limit 50 --json tagName --jq '.[].tagName'); do
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir repo --skip-existing || true
+          done
+          fdroid update --create-metadata --use-date-from-apk
+          rm -f keystore.jks config.yml
+          # only the repository and the landing page are published
+          rm -rf tmp srclibs metadata archive
+          echo "<meta http-equiv=refresh content='0; url=https://github.com/${GITHUB_REPOSITORY}'>" > index.html
+      - name: Publish on the gh-pages branch
+        if: steps.key.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd site
+          touch .nojekyll
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "F-Droid repository (${GITHUB_REF_NAME})"
+          # a single commit: the index is rebuilt from the releases every time
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+          echo "Published: https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/repo" >> "$GITHUB_STEP_SUMMARY"

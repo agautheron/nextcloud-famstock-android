@@ -68,7 +68,8 @@ updates Gradle dependencies and actions.
 ## Publishing on F-Droid (hosted on GitHub)
 
 Everything stays on GitHub: each release also updates **your own F-Droid repository**, published on
-GitHub Pages by `.github/workflows/release.yml`.
+GitHub Pages: `.github/workflows/release.yml` calls `.github/workflows/fdroid-repo.yml`, which rebuilds
+the index from the APKs of all GitHub releases and pushes it to the `gh-pages` branch.
 
 One-time setup:
 
@@ -79,7 +80,9 @@ One-time setup:
    ```
 2. In *Settings → Secrets and variables → Actions*: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`,
    `KEY_ALIAS` (`famstock`), `KEY_PASSWORD`.
-3. *Settings → Pages → Source: GitHub Actions* (Pages needs the repository to be public on a free plan).
+3. Run *Actions → F-Droid repository → Run workflow* once (or push a tag): it creates the `gh-pages`
+   branch. Then *Settings → Pages → Build and deployment → Source: Deploy from a branch*, branch
+   `gh-pages`, folder `/ (root)` (Pages needs the repository to be public on a free plan).
 
 Each release: bump `versionCode` / `versionName` in `app/build.gradle.kts`, add
 `fastlane/metadata/android/*/changelogs/<versionCode>.txt`, then `git tag vX.Y.Z && git push origin vX.Y.Z`.
@@ -87,7 +90,8 @@ The workflow builds and signs the APK, attaches it to a GitHub release and refre
 
 On the phone, in the F-Droid app: *Settings → Repositories → +* and enter
 `https://agautheron.github.io/nextcloud-famstock-android/repo`. FamStock then installs and updates like
-any F-Droid app.
+any F-Droid app. The F-Droid repository can be republished at any time with *Actions → F-Droid
+repository → Run workflow*.
 
 Store texts and icon come from `fastlane/metadata/android/` (screenshots go in
 `images/phoneScreenshots/`).
