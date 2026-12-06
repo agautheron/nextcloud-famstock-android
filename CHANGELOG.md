@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.1] - 2026-12-06
 
 - The app is now called **Nextcloud Stock**, and the server app it works with is called **Stock**
   (both were FamStock). The package name does not change: updates install over 1.0.0.

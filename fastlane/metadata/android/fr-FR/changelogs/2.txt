@@ -1,0 +1,1 @@
+L'application s'appelle désormais Nextcloud Stock, et l'app serveur associée Stock (anciennement FamStock). Rien d'autre ne change : vos comptes et vos données hors ligne sont conservés.
