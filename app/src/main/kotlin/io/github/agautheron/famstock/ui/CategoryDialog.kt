@@ -31,6 +31,8 @@ import io.github.agautheron.famstock.R
 import io.github.agautheron.famstock.core.Category
 import io.github.agautheron.famstock.core.CategoryField
 import io.github.agautheron.famstock.core.FIELD_TYPES
+import io.github.agautheron.famstock.core.Features
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.agautheron.famstock.core.NewCategory
 
 /**
@@ -44,6 +46,11 @@ fun CategoryDialog(vm: AppViewModel, onDismiss: () -> Unit, onCreated: (Category
     var sizeLabel by remember { mutableStateOf("") }
     var sizeHint by remember { mutableStateOf("") }
     val fields = remember { mutableStateListOf<CategoryField>() }
+    val optionTexts = remember { mutableStateListOf<String>() } // options of each field, as typed
+    var showErrors by remember { mutableStateOf(false) }
+    val state by vm.store.collectAsStateWithLifecycle()
+    val types = FIELD_TYPES.filter { it != "choice" || state.supports(Features.CHOICE_FIELDS) }
+    val optionsOf = { text: String -> text.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }.distinct() }
     var working by remember { mutableStateOf(false) }
     var nameMissing by remember { mutableStateOf(false) }
 
@@ -87,6 +94,7 @@ fun CategoryDialog(vm: AppViewModel, onDismiss: () -> Unit, onCreated: (Category
                 )
                 Text(stringResource(R.string.category_fields), style = MaterialTheme.typography.titleSmall)
                 fields.forEachIndexed { i, field ->
+                    Column {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         OutlinedTextField(
                             value = field.label,
@@ -98,17 +106,30 @@ fun CategoryDialog(vm: AppViewModel, onDismiss: () -> Unit, onCreated: (Category
                         DropdownField(
                             label = stringResource(R.string.field_type),
                             value = stringResource(fieldTypeLabel(field.type)),
-                            options = FIELD_TYPES,
+                            options = types,
                             optionLabel = { stringResource(fieldTypeLabel(it)) },
                             onSelect = { fields[i] = field.copy(type = it) },
                             modifier = Modifier.weight(1f),
                         )
-                        IconButton(onClick = { fields.removeAt(i) }) {
+                        IconButton(onClick = { fields.removeAt(i); optionTexts.removeAt(i) }) {
                             Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.remove))
                         }
                     }
+                    if (field.type == "choice") {
+                        val missing = showErrors && field.label.isNotBlank() && optionsOf(optionTexts[i]).isEmpty()
+                        OutlinedTextField(
+                            value = optionTexts[i],
+                            onValueChange = { optionTexts[i] = it.take(2000) },
+                            label = { Text(stringResource(R.string.field_options)) },
+                            placeholder = { Text("Sport, Ville, Plage") },
+                            isError = missing,
+                            supportingText = { if (missing) Text(stringResource(R.string.error_options)) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    }
                 }
-                TextButton(onClick = { fields.add(CategoryField(label = "")) }) {
+                TextButton(onClick = { fields.add(CategoryField(label = "")); optionTexts.add("") }) {
                     Icon(Icons.Filled.Add, contentDescription = null)
                     Text(stringResource(R.string.field_add))
                 }
@@ -127,6 +148,10 @@ fun CategoryDialog(vm: AppViewModel, onDismiss: () -> Unit, onCreated: (Category
                         nameMissing = true
                         return@TextButton
                     }
+                    showErrors = true
+                    if (fields.indices.any { fields[it].type == "choice" && fields[it].label.isNotBlank() && optionsOf(optionTexts[it]).isEmpty() }) {
+                        return@TextButton
+                    }
                     working = true
                     vm.createCategory(
                         NewCategory(
@@ -134,7 +159,10 @@ fun CategoryDialog(vm: AppViewModel, onDismiss: () -> Unit, onCreated: (Category
                             icon = icon.trim(),
                             sizeLabel = sizeLabel.trim(),
                             sizeHint = sizeHint.trim(),
-                            fields = fields.filter { it.label.isNotBlank() }.map { it.copy(label = it.label.trim()) },
+                            fields = fields.mapIndexedNotNull { i, f ->
+                                if (f.label.isBlank()) null
+                                else f.copy(label = f.label.trim(), options = if (f.type == "choice") optionsOf(optionTexts[i]) else emptyList())
+                            },
                         ),
                     ) { created ->
                         working = false

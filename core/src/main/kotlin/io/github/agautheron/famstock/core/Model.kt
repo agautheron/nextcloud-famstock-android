@@ -29,7 +29,7 @@ data class Category(
 )
 
 /** Types of the extra fields of a category. */
-val FIELD_TYPES = listOf("text", "number", "date", "bool")
+val FIELD_TYPES = listOf("text", "number", "date", "bool", "choice")
 
 @Serializable
 data class CategoryField(
@@ -37,6 +37,8 @@ data class CategoryField(
     val key: String = "",
     val label: String,
     val type: String = "text",
+    /** The allowed values of a "choice" field (list of choices). */
+    val options: List<String> = emptyList(),
 )
 
 /** Sent to create a category (the server assigns the key). */
@@ -180,7 +182,88 @@ object Features {
     const val CREATE_CATEGORIES = "create-categories"
     const val FIELDS = "fields"
     const val LOANS = "loans"
+    const val CHOICE_FIELDS = "choice-fields"
 }
+
+/** Columns the inventory can be sorted on. */
+enum class SortKey { NAME, OWNER, SIZE, CATEGORY, LOCATION, STATE, PURCHASE_DATE, PRICE, UPDATED }
+
+private val STATE_ORDER = listOf("new", "good", "used", "worn", "to_give")
+
+/**
+ * "10" after "9", "M" after "L" only by letters, accents and case ignored: the order
+ * people expect for names and sizes.
+ */
+object NaturalOrder : Comparator<String> {
+    private val chunk = Regex("""\d+|\D+""")
+    private fun fold(s: String) = java.text.Normalizer.normalize(s.lowercase(), java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{M}+"), "")
+
+    override fun compare(a: String, b: String): Int {
+        val ca = chunk.findAll(fold(a)).map { it.value }.toList()
+        val cb = chunk.findAll(fold(b)).map { it.value }.toList()
+        for (i in 0 until minOf(ca.size, cb.size)) {
+            val x = ca[i]
+            val y = cb[i]
+            val nx = x.toBigIntegerOrNull()
+            val ny = y.toBigIntegerOrNull()
+            val r = if (nx != null && ny != null) nx.compareTo(ny) else x.compareTo(y)
+            if (r != 0) return r
+        }
+        return ca.size.compareTo(cb.size)
+    }
+}
+
+/**
+ * Items sorted on [key]; empty values always come last, ties are ordered by name.
+ * [categoryOrder] is the order of the category tabs.
+ */
+fun List<Item>.sortedFor(key: SortKey, descending: Boolean, categoryOrder: List<String> = emptyList()): List<Item> {
+    fun text(item: Item): String? = when (key) {
+        SortKey.NAME -> item.name
+        SortKey.OWNER -> item.owner
+        SortKey.SIZE -> item.size
+        SortKey.LOCATION -> item.location
+        SortKey.PURCHASE_DATE -> item.purchaseDate
+        else -> null
+    }?.takeIf { it.isNotBlank() }
+
+    fun number(item: Item): Double? = when (key) {
+        SortKey.CATEGORY -> categoryOrder.indexOf(item.category).let { if (it < 0) categoryOrder.size else it }.toDouble()
+        SortKey.STATE -> STATE_ORDER.indexOf(item.state).toDouble()
+        SortKey.PRICE -> item.price
+        SortKey.UPDATED -> item.updatedAt.toDouble()
+        else -> null
+    }
+
+    val numeric = key in setOf(SortKey.CATEGORY, SortKey.STATE, SortKey.PRICE, SortKey.UPDATED)
+    val byValue = Comparator<Item> { a, b ->
+        if (numeric) {
+            val x = number(a)
+            val y = number(b)
+            when {
+                x == null && y == null -> 0
+                x == null -> 1
+                y == null -> -1
+                else -> (if (descending) y.compareTo(x) else x.compareTo(y))
+            }
+        } else {
+            val x = text(a)
+            val y = text(b)
+            when {
+                x == null && y == null -> 0
+                x == null -> 1
+                y == null -> -1
+                else -> if (descending) NaturalOrder.compare(y, x) else NaturalOrder.compare(x, y)
+            }
+        }
+    }
+    return sortedWith(byValue.thenComparing({ it.name }, NaturalOrder).thenComparing { it: Item -> it.id })
+}
+
+/** True when the item has every wanted value of the category's choice fields (key -> option). */
+fun Item.matchesChoices(choices: Map<String, String>): Boolean =
+    choices.all { (key, wanted) -> wanted.isEmpty() || extra[key] == wanted }
 
 /** `famstock` entry of the server capabilities. */
 @Serializable

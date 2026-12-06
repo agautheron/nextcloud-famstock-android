@@ -1,0 +1,2 @@
+- Compact list or cards, sorted by name, owner, size, category, location, condition, purchase date, price or last change (remembered)
+- New "list of choices" field type, usable as a filter in a category tab (e.g. shoe Type and Season, with Stock 1.3)

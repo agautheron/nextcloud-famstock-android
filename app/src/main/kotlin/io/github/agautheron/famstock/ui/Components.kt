@@ -132,6 +132,7 @@ fun fieldTypeLabel(type: String): Int = when (type) {
     "number" -> R.string.field_number
     "date" -> R.string.field_date
     "bool" -> R.string.field_bool
+    "choice" -> R.string.field_choice
     else -> R.string.field_text
 }
 

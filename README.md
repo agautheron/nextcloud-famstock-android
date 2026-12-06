@@ -13,7 +13,10 @@ equipment inventory app for Nextcloud (shoes, bikes, skis, ski boots and any cat
 - **Photos** from the camera or the gallery (resized to 1600 px on the device).
 - **QR labels**: scan a label printed from Nextcloud or from the app to open the item; share or print
   a label from an item.
-- **Your own categories** with **extra fields** (text, number, date, yes/no), created from the app
+- **Cards or a compact list**, sorted by name, owner, size, category, location, condition, purchase
+  date, price or last change (ascending or descending, remembered).
+- **Your own categories** with **extra fields** (text, number, date, yes/no, list of choices — the
+  lists become filters in the category tab), created from the app
   (needs a connection: the server assigns the category key).
 - **Loans**: lend an item or record one you borrowed (who, contact, return date), filter lent,
   borrowed, overdue or given-back items, keep the history; a **notification** reminds the person who
@@ -111,9 +114,10 @@ GitHub-hosted repository above.
 d'équipement familial pour Nextcloud. Elle fonctionne **hors ligne** (les modifications sont envoyées
 au retour du réseau, avec gestion des conflits), gère **plusieurs comptes Nextcloud**, les **photos**
 et les **étiquettes QR** (scan, partage, impression), la **création de catégories** avec leurs
-**champs supplémentaires**, et les **prêts / emprunts** (historique, filtres, notification de retard
+**champs supplémentaires** (dont les **listes de choix**, utilisables comme filtres), l'affichage en
+**cartes ou en liste triable**, et les **prêts / emprunts** (historique, filtres, notification de retard
 calculée sur l'appareil). Il faut l'application Stock (1.1 ou plus, 1.2 pour les catégories, les
-champs et les prêts) sur le serveur Nextcloud.
+champs et les prêts, 1.3 pour les listes de choix) sur le serveur Nextcloud.
 
 Compilation : `./gradlew :app:assembleDebug`. Publication : tout reste sur GitHub. À chaque tag,
 la CI publie l'APK signé dans une release GitHub et met à jour un dépôt F-Droid hébergé sur GitHub Pages.
