@@ -1,0 +1,2 @@
+- Affichage en liste compacte ou en cartes, avec tri par nom, propriétaire, taille, catégorie, emplacement, état, date d'achat, prix ou dernière modification (mémorisé)
+- Nouveau type de champ « liste de choix », utilisable comme filtre dans un onglet (ex. Type et Saison des chaussures, avec Stock 1.3)

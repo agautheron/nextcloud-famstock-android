@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0] - 2026-12-08
+
+### Added
+- List view next to the cards, and sorting by name, owner, size, category, location, condition,
+  purchase date, price or last change, ascending or descending; remembered on the device.
+- "List of choices" extra fields (Stock 1.3 or later): picked from a menu in the item form,
+  offered when creating a category, and shown as filters in the category tab.
+
 ## [1.0.1] - 2026-12-06
 
 - The app is now called **Nextcloud Stock**, and the server app it works with is called **Stock**

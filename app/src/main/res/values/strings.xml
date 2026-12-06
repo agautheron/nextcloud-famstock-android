@@ -112,6 +112,17 @@
     <string name="field_number">Number</string>
     <string name="field_date">Date</string>
     <string name="field_bool">Yes / no</string>
+    <string name="field_choice">List of choices</string>
+    <string name="field_options">Choices, separated by commas</string>
+    <string name="error_options">Give at least one choice.</string>
+    <string name="sort_by">Sort: %1$s</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_updated">Last modified</string>
+    <string name="sort_ascending">Ascending</string>
+    <string name="sort_descending">Descending</string>
+    <string name="view_cards">Cards</string>
+    <string name="view_list">List</string>
+    <string name="choice_all">%1$s: all</string>
     <string name="error_name_required">Enter a name.</string>
     <string name="error_number">A number is expected.</string>
     <string name="error_date">Invalid date (YYYY-MM-DD).</string>

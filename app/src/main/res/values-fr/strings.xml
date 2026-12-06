@@ -111,6 +111,17 @@
     <string name="field_number">Nombre</string>
     <string name="field_date">Date</string>
     <string name="field_bool">Oui / non</string>
+    <string name="field_choice">Liste de choix</string>
+    <string name="field_options">Choix, séparés par des virgules</string>
+    <string name="error_options">Indiquez au moins un choix.</string>
+    <string name="sort_by">Tri : %1$s</string>
+    <string name="sort_name">Nom</string>
+    <string name="sort_updated">Dernière modification</string>
+    <string name="sort_ascending">Croissant</string>
+    <string name="sort_descending">Décroissant</string>
+    <string name="view_cards">Cartes</string>
+    <string name="view_list">Liste</string>
+    <string name="choice_all">%1$s : tout</string>
     <string name="error_name_required">Saisissez un nom.</string>
     <string name="error_number">Un nombre est attendu.</string>
     <string name="error_date">Date invalide (AAAA-MM-JJ).</string>

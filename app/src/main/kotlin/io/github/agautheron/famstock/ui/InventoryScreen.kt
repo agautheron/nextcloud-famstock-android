@@ -27,6 +27,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudUpload
@@ -65,6 +70,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -75,9 +81,15 @@ import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import io.github.agautheron.famstock.R
 import io.github.agautheron.famstock.core.Features
+import io.github.agautheron.famstock.core.CategoryField
 import io.github.agautheron.famstock.core.Item
 import io.github.agautheron.famstock.core.LoanFilter
+import io.github.agautheron.famstock.core.SortKey
 import io.github.agautheron.famstock.core.matches
+import io.github.agautheron.famstock.core.matchesChoices
+import io.github.agautheron.famstock.core.sortedFor
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import io.github.agautheron.famstock.core.StoreState
 import io.github.agautheron.famstock.data.Account
 import io.github.agautheron.famstock.data.SyncStatus
@@ -94,6 +106,12 @@ fun InventoryScreen(vm: AppViewModel, snackbar: SnackbarHostState) {
     var query by rememberSaveable { mutableStateOf("") }
     var owner by rememberSaveable { mutableStateOf<String?>(null) }
     var loanFilter by rememberSaveable { mutableStateOf(LoanFilter.ALL) }
+    var choices by rememberJsonSaveable(MapSerializer(String.serializer(), String.serializer())) { emptyMap() }
+    val prefs = ViewPrefs.rememberPrefs()
+    var listView by remember { mutableStateOf(prefs.listView) }
+    var sortKey by remember { mutableStateOf(prefs.sort) }
+    var sortDesc by remember { mutableStateOf(prefs.descending) }
+    val savePrefs = { prefs.save(listView, sortKey, sortDesc) }
     var confirmLogout by remember { mutableStateOf<Account?>(null) }
     var newCategory by remember { mutableStateOf(false) }
     val today = remember { todayIso() }
@@ -105,7 +123,8 @@ fun InventoryScreen(vm: AppViewModel, snackbar: SnackbarHostState) {
     val owners = remember(state.items) { state.items.map { it.owner }.filter { it.isNotBlank() }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER) }
     val showLoans = state.supports(Features.LOANS) || state.items.any { it.loans.isNotEmpty() }
     val overdue = remember(state.items) { state.items.count { LoanFilter.OVERDUE.matches(it, today) } }
-    val shown = remember(state.items, category, query, owner, loanFilter) {
+    val choiceFields = state.categories.firstOrNull { it.key == category }?.fields.orEmpty().filter { it.type == "choice" }
+    val shown = remember(state.items, state.categories, category, query, owner, loanFilter, choices, sortKey, sortDesc) {
         val q = query.trim().lowercase()
         state.items
             .filter { category == null || it.category == category }
@@ -115,7 +134,8 @@ fun InventoryScreen(vm: AppViewModel, snackbar: SnackbarHostState) {
                 q.isEmpty() || (listOf(i.name, i.brand, i.owner, i.size, i.location, i.notes) + i.extra.values + i.loans.map { it.person })
                     .any { f -> f.lowercase().contains(q) }
             }
-            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+            .filter { it.matchesChoices(choices) }
+            .sortedFor(sortKey, sortDesc, state.categories.map { it.key })
     }
 
     Scaffold(
@@ -175,14 +195,14 @@ fun InventoryScreen(vm: AppViewModel, snackbar: SnackbarHostState) {
                         item {
                             FilterChip(
                                 selected = category == null,
-                                onClick = { category = null },
+                                onClick = { category = null; choices = emptyMap() },
                                 label = { Text("📦 " + stringResource(R.string.all) + " · " + state.items.size) },
                             )
                         }
                         items(state.categories, key = { it.key }) { c ->
                             FilterChip(
                                 selected = category == c.key,
-                                onClick = { category = c.key },
+                                onClick = { category = c.key; choices = emptyMap() },
                                 label = { Text(categoryTitle(c.icon, c.name) + " · " + state.items.count { it.category == c.key }) },
                             )
                         }
@@ -207,9 +227,25 @@ fun InventoryScreen(vm: AppViewModel, snackbar: SnackbarHostState) {
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.Center) {
                             OwnerFilter(owners, owner) { owner = it }
                             if (showLoans) LoanFilterChip(loanFilter, overdue) { loanFilter = it }
+                            choiceFields.forEach { field ->
+                                ChoiceFilter(field, choices[field.key]) { choices = if (it == null) choices - field.key else choices + (field.key to it) }
+                            }
+                            SortChip(sortKey) { sortKey = it; savePrefs() }
+                            IconButton(onClick = { sortDesc = !sortDesc; savePrefs() }) {
+                                Icon(
+                                    if (sortDesc) Icons.Filled.ArrowDownward else Icons.Filled.ArrowUpward,
+                                    contentDescription = stringResource(if (sortDesc) R.string.sort_descending else R.string.sort_ascending),
+                                )
+                            }
+                            IconButton(onClick = { listView = !listView; savePrefs() }) {
+                                Icon(
+                                    if (listView) Icons.Filled.GridView else Icons.AutoMirrored.Filled.ViewList,
+                                    contentDescription = stringResource(if (listView) R.string.view_cards else R.string.view_list),
+                                )
+                            }
                         }
                     }
                 }
@@ -223,7 +259,22 @@ fun InventoryScreen(vm: AppViewModel, snackbar: SnackbarHostState) {
                         )
                     }
                 }
-                items(shown, key = { it.id }) { item ->
+                if (listView) {
+                    items(shown, key = { it.id }, span = { GridItemSpan(maxLineSpan) }) { item ->
+                        ItemRow(
+                            item = item,
+                            icon = state.category(item.category)?.icon.orEmpty(),
+                            choiceFields = choiceFields,
+                            sortKey = sortKey,
+                            categoryName = state.category(item.category)?.name.orEmpty(),
+                            pending = state.hasPending(item.id) || state.conflictFor(item.id) != null,
+                            thumb = vm.thumbFile(item.id, item.revision),
+                            access = access,
+                            today = today,
+                            onClick = { vm.navigate(Screen.Edit(item.id)) },
+                        )
+                    }
+                } else items(shown, key = { it.id }) { item ->
                     ItemCard(
                         item = item,
                         icon = state.category(item.category)?.icon.orEmpty(),
@@ -466,5 +517,141 @@ private fun ItemCard(
                 Text(text, style = MaterialTheme.typography.bodySmall, color = color, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
+    }
+}
+
+/** Cards or list, and the sort order: remembered on the device. */
+class ViewPrefs(private val prefs: android.content.SharedPreferences) {
+    val listView: Boolean get() = prefs.getBoolean("list", false)
+    val sort: SortKey get() = runCatching { SortKey.valueOf(prefs.getString("sort", null) ?: "NAME") }.getOrDefault(SortKey.NAME)
+    val descending: Boolean get() = prefs.getBoolean("desc", false)
+
+    fun save(list: Boolean, sort: SortKey, descending: Boolean) {
+        prefs.edit().putBoolean("list", list).putString("sort", sort.name).putBoolean("desc", descending).apply()
+    }
+
+    companion object {
+        @Composable
+        fun rememberPrefs(): ViewPrefs {
+            val context = LocalContext.current
+            return remember { ViewPrefs(context.getSharedPreferences("view", android.content.Context.MODE_PRIVATE)) }
+        }
+    }
+}
+
+@Composable
+private fun sortLabel(key: SortKey): String = stringResource(
+    when (key) {
+        SortKey.NAME -> R.string.sort_name
+        SortKey.OWNER -> R.string.field_owner
+        SortKey.SIZE -> R.string.field_size
+        SortKey.CATEGORY -> R.string.field_category
+        SortKey.LOCATION -> R.string.field_location
+        SortKey.STATE -> R.string.field_state
+        SortKey.PURCHASE_DATE -> R.string.field_purchase_date
+        SortKey.PRICE -> R.string.field_price
+        SortKey.UPDATED -> R.string.sort_updated
+    },
+)
+
+@Composable
+private fun SortChip(selected: SortKey, onSelect: (SortKey) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        FilterChip(
+            selected = false,
+            onClick = { open = true },
+            leadingIcon = { Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = null, modifier = Modifier.size(18.dp)) },
+            label = { Text(stringResource(R.string.sort_by, sortLabel(selected)), maxLines = 1) },
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            SortKey.entries.forEach { key ->
+                DropdownMenuItem(
+                    text = { Text(sortLabel(key)) },
+                    leadingIcon = { if (key == selected) Icon(Icons.Filled.Check, contentDescription = null) },
+                    onClick = { open = false; onSelect(key) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChoiceFilter(field: CategoryField, selected: String?, onSelect: (String?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        FilterChip(
+            selected = selected != null,
+            onClick = { open = true },
+            label = { Text(selected ?: stringResource(R.string.choice_all, field.label), maxLines = 1) },
+            trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null) },
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.choice_all, field.label)) }, onClick = { open = false; onSelect(null) })
+            field.options.forEach { o ->
+                DropdownMenuItem(text = { Text(o) }, onClick = { open = false; onSelect(o) })
+            }
+        }
+    }
+}
+
+/** Compact line of the list view. */
+@Composable
+private fun ItemRow(
+    item: Item,
+    icon: String,
+    choiceFields: List<CategoryField>,
+    sortKey: SortKey,
+    categoryName: String,
+    pending: Boolean,
+    thumb: java.io.File?,
+    access: PhotoAccess?,
+    today: String,
+    onClick: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = 6.dp)) {
+            Box(
+                Modifier
+                    .size(48.dp)
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp)),
+            ) {
+                ItemPicture(item, thumb, access, full = false, placeholder = icon, modifier = Modifier.fillMaxSize())
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    listOfNotNull(item.name, item.brand.takeIf { it.isNotBlank() }).joinToString(" · ") + if (item.quantity != 1) "  ×${item.quantity}" else "",
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                val details = listOf(item.owner, item.size) + choiceFields.map { item.extra[it.key].orEmpty() } + item.location
+                Text(
+                    details.filter { it.isNotBlank() }.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                loanSummary(item, today)?.let { (text, color) ->
+                    Text(text, style = MaterialTheme.typography.bodySmall, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                val value = when (sortKey) {
+                    SortKey.PRICE -> item.price?.let { "%.2f".format(it) }
+                    SortKey.PURCHASE_DATE -> item.purchaseDate?.let { formatDate(it) }
+                    SortKey.CATEGORY -> categoryName
+                    SortKey.UPDATED -> item.updatedAt.takeIf { it > 0 }?.let { DateUtils.getRelativeTimeSpanString(it * 1000).toString() }
+                    else -> null
+                }
+                if (!value.isNullOrBlank()) Text(value, style = MaterialTheme.typography.bodySmall)
+                stateColor(item.state)?.let { Badge(stateText(item.state), it) }
+                if (pending) {
+                    Icon(Icons.Filled.CloudUpload, contentDescription = stringResource(R.string.not_synced), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                }
+            }
+        }
+        HorizontalDivider()
     }
 }

@@ -125,7 +125,7 @@ fun extraError(field: CategoryField, value: String): Int? {
     return when (field.type) {
         "number" -> if (v.replace(',', '.').toDoubleOrNull() == null) R.string.error_number else null
         "date" -> if (!isValidDate(v)) R.string.error_date else null
-        "bool" -> null
+        "bool", "choice" -> null
         else -> if (v.length > 500) R.string.error_too_long else null
     }
 }
@@ -157,6 +157,18 @@ fun ExtraFieldsEditor(
                 Text(field.label)
             }
             "date" -> DateField(field.label, value, set, Modifier.fillMaxWidth(), isError = error != null, clearable = true)
+            "choice" -> {
+                // a value whose option was removed since stays selectable
+                val options = listOf("") + field.options + listOfNotNull(value.takeIf { it.isNotEmpty() && it !in field.options })
+                DropdownField(
+                    label = field.label,
+                    value = value.ifEmpty { "—" },
+                    options = options,
+                    optionLabel = { it.ifEmpty { "—" } },
+                    onSelect = set,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             else -> OutlinedTextField(
                 value = value,
                 onValueChange = set,
