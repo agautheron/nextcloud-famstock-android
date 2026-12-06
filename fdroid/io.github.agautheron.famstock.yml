@@ -9,7 +9,7 @@ SourceCode: https://github.com/agautheron/nextcloud-famstock-android
 IssueTracker: https://github.com/agautheron/nextcloud-famstock-android/issues
 Changelog: https://github.com/agautheron/nextcloud-famstock-android/blob/HEAD/CHANGELOG.md
 
-AutoName: FamStock
+AutoName: Nextcloud Stock
 
 RepoType: git
 Repo: https://github.com/agautheron/nextcloud-famstock-android.git

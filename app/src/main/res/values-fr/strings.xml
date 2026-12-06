@@ -29,7 +29,7 @@
     <string name="not_synced">Pas encore envoyé au serveur</string>
     <string name="status_offline">Hors ligne. Vos modifications sont gardées sur l\'appareil et seront envoyées automatiquement.</string>
     <string name="status_auth">Le serveur a refusé la connexion. Reconnectez-vous.</string>
-    <string name="status_access">Votre compte n\'a pas accès à FamStock sur ce serveur.</string>
+    <string name="status_access">Votre compte n\'a pas accès à Stock sur ce serveur.</string>
     <string name="status_server">Erreur de synchronisation : %1$s</string>
     <string name="login_again">Se connecter</string>
     <string name="problem_deleted">« %1$s » a été supprimé sur le serveur ; vos modifications ont été abandonnées.</string>
@@ -73,8 +73,8 @@
     <string name="qr_label">Étiquette QR</string>
     <string name="qr_after_sync">L\'étiquette sera disponible quand l\'article aura été envoyé au serveur.</string>
     <string name="scan_label">Scanner une étiquette</string>
-    <string name="scan_prompt">Scannez une étiquette FamStock</string>
-    <string name="qr_not_famstock">Ce QR code n\'est pas une étiquette FamStock.</string>
+    <string name="scan_prompt">Scannez une étiquette Stock</string>
+    <string name="qr_not_famstock">Ce QR code n\'est pas une étiquette Stock.</string>
     <string name="qr_unknown_server">Cette étiquette appartient à %1$s : ajoutez d\'abord ce compte.</string>
     <string name="qr_item_not_found">Cet article n\'est pas dans l\'inventaire (supprimé ?).</string>
     <string name="server_address">Adresse du serveur</string>
@@ -84,11 +84,11 @@
     <string name="login_waiting">Autorisez l\'accès dans le navigateur, puis revenez ici.</string>
     <string name="login_open_browser">Rouvrir le navigateur</string>
     <string name="login_http_warning">Sans https, le mot de passe et les données circulent en clair. À réserver au réseau de la maison.</string>
-    <string name="login_requirements">L\'application FamStock doit être installée sur le serveur Nextcloud (Applications → Organisation).</string>
+    <string name="login_requirements">L\'application Stock doit être installée sur le serveur Nextcloud (Applications → Organisation).</string>
     <string name="login_unreachable">Serveur injoignable. Vérifiez l\'adresse et le réseau.</string>
     <string name="login_not_nextcloud">Aucun serveur Nextcloud trouvé à cette adresse.</string>
-    <string name="login_app_missing">FamStock n\'est pas installé sur ce serveur. Demandez à l\'administrateur de l\'installer.</string>
-    <string name="login_no_access">Votre compte n\'a pas accès à FamStock sur ce serveur.</string>
+    <string name="login_app_missing">Stock n\'est pas installé sur ce serveur. Demandez à l\'administrateur de l\'installer.</string>
+    <string name="login_no_access">Votre compte n\'a pas accès à Stock sur ce serveur.</string>
     <string name="login_timeout">La connexion a pris trop de temps. Réessayez.</string>
     <string name="category_new">Nouvelle catégorie</string>
     <string name="category_name">Nom *</string>

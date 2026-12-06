@@ -1,5 +1,5 @@
 <p>Suivez l'équipement de toute la famille — chaussures, vélos, skis, chaussures de ski et toute catégorie que vous ajoutez — avec la taille de chacun, la quantité, l'emplacement, l'état, la date et le prix d'achat, des notes et une photo.</p>
-<p>FamStock pour Android accompagne l'application <b>FamStock</b> pour Nextcloud, qui doit être installée sur votre serveur. L'inventaire est commun à toutes les personnes autorisées sur le serveur.</p>
+<p>Nextcloud Stock accompagne l'application <b>Stock</b> pour Nextcloud, qui doit être installée sur votre serveur. L'inventaire est commun à toutes les personnes autorisées sur le serveur.</p>
 <ul>
 <li><b>Fonctionne hors ligne</b> : consultez l'inventaire, ajoutez ou modifiez des articles sans réseau ; les modifications sont envoyées automatiquement au retour de la connexion.</li>
 <li><b>Gestion des conflits</b> : si quelqu'un a modifié le même article, vous choisissez la version à garder.</li>

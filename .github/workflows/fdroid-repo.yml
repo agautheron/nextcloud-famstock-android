@@ -53,8 +53,8 @@ jobs:
           url="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/repo"
           cat > config.yml <<CFG
           repo_url: $url
-          repo_name: FamStock
-          repo_description: Android app of FamStock, the family equipment inventory for Nextcloud.
+          repo_name: Nextcloud Stock
+          repo_description: Nextcloud Stock, Android app of Stock, the family equipment inventory for Nextcloud.
           repo_icon: icon.png
           sdk_path: $ANDROID_HOME
           keystore: keystore.jks

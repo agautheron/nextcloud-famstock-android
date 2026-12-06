@@ -2,7 +2,7 @@ package io.github.agautheron.famstock.core
 
 import java.io.File
 
-/** In-memory FamStock server with the same revision rules as the real one. */
+/** In-memory Stock server with the same revision rules as the real one. */
 class FakeServer : SyncApi {
     val items = linkedMapOf<Long, Item>()
     val tombstones = mutableMapOf<Long, Long>()

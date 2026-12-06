@@ -492,7 +492,7 @@ private fun QrDialog(vm: AppViewModel, item: Item, categoryName: String, onClose
             if (link != null) {
                 TextButton(onClick = {
                     PrintHelper(context).apply { scaleMode = PrintHelper.SCALE_MODE_FIT }
-                        .printBitmap("FamStock - ${item.name}", labelBitmap(link, item.name, subtitle))
+                        .printBitmap("Nextcloud Stock - ${item.name}", labelBitmap(link, item.name, subtitle))
                 }) { Text(stringResource(R.string.print)) }
             }
         },

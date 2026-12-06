@@ -58,7 +58,7 @@ jobs:
           if-no-files-found: ignore
 
   server:
-    name: Against a real Nextcloud + FamStock
+    name: Against a real Nextcloud + Stock
     runs-on: ubuntu-latest
     # The server app repository must be readable (public, or a token in FAMSTOCK_SERVER_TOKEN)
     env:
@@ -78,7 +78,7 @@ jobs:
           php-version: '8.4'
           extensions: gd, zip, intl, sqlite3, pdo_sqlite, mbstring, curl, xml
           tools: none
-      - name: Get the FamStock server app
+      - name: Get the Stock server app
         id: app
         env:
           TOKEN: ${{ secrets.FAMSTOCK_SERVER_TOKEN }}
