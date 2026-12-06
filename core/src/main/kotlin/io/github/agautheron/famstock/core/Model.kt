@@ -169,7 +169,7 @@ data class Changes(
     val items: List<Item> = emptyList(),
     val deleted: List<Long> = emptyList(),
     val categories: List<Category> = emptyList(),
-    /** Optional API parts the server supports (empty before FamStock 1.2). */
+    /** Optional API parts the server supports (empty before Stock 1.2). */
     val features: List<String> = emptyList(),
     val serverTime: Long,
     val full: Boolean,

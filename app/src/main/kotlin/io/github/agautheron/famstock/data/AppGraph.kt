@@ -21,7 +21,7 @@ class AppGraph(val context: Context) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** Also names the app password in the user's Nextcloud security settings. */
-    val userAgent: String = "FamStock Android/${BuildConfig.VERSION_NAME} (${Build.MANUFACTURER} ${Build.MODEL})"
+    val userAgent: String = "Nextcloud Stock Android/${BuildConfig.VERSION_NAME} (${Build.MANUFACTURER} ${Build.MODEL})"
         .filter { it in ' '..'~' }
 
     val http: OkHttpClient = OkHttpClient.Builder()

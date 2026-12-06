@@ -41,7 +41,7 @@ private val JSON_TYPE = "application/json; charset=utf-8".toMediaType()
 private val JPEG_TYPE = "image/jpeg".toMediaType()
 
 /**
- * Client of the FamStock OCS API (`/ocs/v2.php/apps/famstock/api/v1`).
+ * Client of the Stock OCS API (`/ocs/v2.php/apps/famstock/api/v1`).
  * Blocking calls: run them on a background thread.
  */
 class FamStockApi(private val login: ServerLogin, private val http: OkHttpClient) {
@@ -105,7 +105,7 @@ class FamStockApi(private val login: ServerLogin, private val http: OkHttpClient
         return JsonObject(obj).toString().toRequestBody(JSON_TYPE)
     }
 
-    /** null when the FamStock app is not installed (or disabled) on the server. */
+    /** null when the Stock app is not installed (or disabled) on the server. */
     fun capability(): FamStockCapability? {
         val data = call(request(url("cloud/capabilities"))).jsonObject
         val famstock = (data["capabilities"] as? JsonObject)?.get("famstock") ?: return null
@@ -188,7 +188,7 @@ fun normalizeServerUrl(input: String): String {
     return url.trimEnd('/')
 }
 
-/** Links printed on FamStock QR labels: `<server>[/index.php]/apps/famstock/item/<id>`. */
+/** Links printed on Stock QR labels: `<server>[/index.php]/apps/famstock/item/<id>`. */
 object ItemLinks {
     private val pattern = Regex("""^(https?://[^?#]+?)/(?:index\.php/)?apps/famstock/item/(\d+)/?(?:[?#].*)?$""", RegexOption.IGNORE_CASE)
 

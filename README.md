@@ -1,6 +1,6 @@
-# FamStock for Android
+# Nextcloud Stock (Android)
 
-Android client for [FamStock](https://github.com/agautheron/nextcloud-famstock), the family
+Android client for [Stock](https://github.com/agautheron/nextcloud-famstock) (formerly FamStock), the family
 equipment inventory app for Nextcloud (shoes, bikes, skis, ski boots and any category you add).
 
 *Version française plus bas.*
@@ -20,8 +20,8 @@ equipment inventory app for Nextcloud (shoes, bikes, skis, ski boots and any cat
   recorded the loan when the return date has passed (computed on the device, so it also works offline).
 - English and French; no Google services, no tracking.
 
-Requirements: Android 8.0+, and the FamStock app (1.1 or later) enabled on the Nextcloud server.
-Categories created from the app, extra fields and loans need FamStock 1.2; with an older server they
+Requirements: Android 8.0+, and the Stock app (1.1 or later) enabled on the Nextcloud server.
+Categories created from the app, extra fields and loans need Stock 1.2; with an older server they
 are simply not shown.
 
 ## Build
@@ -32,7 +32,7 @@ are simply not shown.
 ./gradlew -PcoreOnly :core:test       # sync engine only: any JVM, no Android SDK needed
 ```
 
-Against a real server with FamStock installed (end-to-end test of the sync engine):
+Against a real server with Stock installed (end-to-end test of the sync engine):
 
 ```bash
 FAMSTOCK_TEST_SERVER=http://localhost:8080 FAMSTOCK_TEST_USER=admin FAMSTOCK_TEST_PASSWORD=admin \
@@ -62,7 +62,7 @@ Texts are in `tools/strings.py` (English + French); run `python3 tools/strings.p
 
 `.github/workflows/ci.yml`: string table check, JVM tests of the sync engine, Android build + lint +
 unit tests (debug APK uploaded as an artifact), and an end-to-end job that installs Nextcloud with the
-FamStock server app and runs the sync engine against it. Runs on every push and weekly; Dependabot
+Stock server app and runs the sync engine against it. Runs on every push and weekly; Dependabot
 updates Gradle dependencies and actions.
 
 ## Publishing on F-Droid (hosted on GitHub)
@@ -89,7 +89,7 @@ Each release: bump `versionCode` / `versionName` in `app/build.gradle.kts`, add
 The workflow builds and signs the APK, attaches it to a GitHub release and refreshes the F-Droid index.
 
 On the phone, in the F-Droid app: *Settings → Repositories → +* and enter
-`https://agautheron.github.io/nextcloud-famstock-android/repo`. FamStock then installs and updates like
+`https://agautheron.github.io/nextcloud-famstock-android/repo`. Nextcloud Stock then installs and updates like
 any F-Droid app. The F-Droid repository can be republished at any time with *Actions → F-Droid
 repository → Run workflow*.
 
@@ -107,12 +107,12 @@ GitHub-hosted repository above.
 
 ## En français
 
-Application Android de [FamStock](https://github.com/agautheron/nextcloud-famstock), l'inventaire
+**Nextcloud Stock** est l'application Android de [Stock](https://github.com/agautheron/nextcloud-famstock) (anciennement FamStock), l'inventaire
 d'équipement familial pour Nextcloud. Elle fonctionne **hors ligne** (les modifications sont envoyées
 au retour du réseau, avec gestion des conflits), gère **plusieurs comptes Nextcloud**, les **photos**
 et les **étiquettes QR** (scan, partage, impression), la **création de catégories** avec leurs
 **champs supplémentaires**, et les **prêts / emprunts** (historique, filtres, notification de retard
-calculée sur l'appareil). Il faut l'application FamStock (1.1 ou plus, 1.2 pour les catégories, les
+calculée sur l'appareil). Il faut l'application Stock (1.1 ou plus, 1.2 pour les catégories, les
 champs et les prêts) sur le serveur Nextcloud.
 
 Compilation : `./gradlew :app:assembleDebug`. Publication : tout reste sur GitHub. À chaque tag,

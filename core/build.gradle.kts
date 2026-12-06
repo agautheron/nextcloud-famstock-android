@@ -26,7 +26,7 @@ dependencies {
 }
 
 tasks.test {
-    // Optional end-to-end test against a real Nextcloud with FamStock installed:
+    // Optional end-to-end test against a real Nextcloud with Stock installed:
     // FAMSTOCK_TEST_SERVER=http://localhost:8080 FAMSTOCK_TEST_USER=admin FAMSTOCK_TEST_PASSWORD=admin
     listOf("FAMSTOCK_TEST_SERVER", "FAMSTOCK_TEST_USER", "FAMSTOCK_TEST_PASSWORD").forEach { name ->
         providers.environmentVariable(name).orNull?.let { environment(name, it) }

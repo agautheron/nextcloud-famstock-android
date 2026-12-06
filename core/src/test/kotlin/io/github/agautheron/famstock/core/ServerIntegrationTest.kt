@@ -10,7 +10,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 
 /**
- * Runs the real sync engine against a Nextcloud server with FamStock installed.
+ * Runs the real sync engine against a Nextcloud server with Stock installed.
  * Skipped unless FAMSTOCK_TEST_SERVER, FAMSTOCK_TEST_USER and FAMSTOCK_TEST_PASSWORD are set.
  */
 class ServerIntegrationTest {
