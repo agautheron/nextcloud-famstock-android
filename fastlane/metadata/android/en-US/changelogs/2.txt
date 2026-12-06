@@ -1,0 +1,1 @@
+The app is now called Nextcloud Stock, and the server app it works with is called Stock (both were FamStock). Nothing else changes: your accounts and offline data are kept.
