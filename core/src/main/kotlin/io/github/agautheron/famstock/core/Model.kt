@@ -41,6 +41,17 @@ data class CategoryField(
     val options: List<String> = emptyList(),
 )
 
+/**
+ * Choices as typed in one text field, separated by commas or line breaks. Like the
+ * server, drops the ones that only differ by letter case.
+ */
+fun parseOptions(text: String): List<String> =
+    text.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
+
+/** Sent to change the extra fields of a category; a field left out is removed. */
+@Serializable
+data class CategoryFieldsUpdate(val fields: List<CategoryField>)
+
 /** Sent to create a category (the server assigns the key). */
 @Serializable
 data class NewCategory(
@@ -183,6 +194,9 @@ object Features {
     const val FIELDS = "fields"
     const val LOANS = "loans"
     const val CHOICE_FIELDS = "choice-fields"
+
+    /** Only announced to administrators (Stock 1.4). */
+    const val EDIT_CATEGORIES = "edit-categories"
 }
 
 /** Columns the inventory can be sorted on. */

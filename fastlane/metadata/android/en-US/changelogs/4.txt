@@ -1,0 +1,2 @@
+- Administrators can edit the lists of choices and fields of a category from the app: pencil button in the category tab (with Stock 1.4)
+- With Stock 1.4, books have a "Type" list (novel, paperback, graphic novel…), usable as a filter

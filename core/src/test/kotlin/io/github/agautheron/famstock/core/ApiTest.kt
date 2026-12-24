@@ -69,6 +69,21 @@ class ApiTest {
         }
     }
 
+    @Test fun categoryFieldsAreSentWithTheirKeys() {
+        web.enqueue(ocs(200, """{"id":4,"key":"livres","name":"Livres","fields":[{"key":"type","label":"Type","type":"choice","options":["Roman","Polar"]}]}"""))
+        val saved = api.updateCategoryFields(4, listOf(CategoryField("type", "Type", "choice", listOf("Roman", "Polar"))))
+        assertEquals(listOf("Roman", "Polar"), saved.fields.single().options)
+        val request = web.takeRequest()
+        assertEquals("PUT", request.method)
+        assertEquals("/ocs/v2.php/apps/famstock/api/v1/categories/4?format=json", request.path)
+        assertEquals("""{"fields":[{"key":"type","label":"Type","type":"choice","options":["Roman","Polar"]}]}""", request.body.readUtf8())
+    }
+
+    @Test fun optionsAreParsedAsTyped() {
+        assertEquals(listOf("Roman", "Roman graphique", "BD"), parseOptions(" Roman, Roman graphique,,\nBD, roman "))
+        assertEquals(emptyList<String>(), parseOptions(" , "))
+    }
+
     @Test fun unauthorizedIsAnAuthException() {
         web.enqueue(ocs(401, "[]"))
         try {

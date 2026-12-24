@@ -102,6 +102,12 @@
     <string name="category_created">Category “%1$s” created</string>
     <string name="category_refused">The category was not created: %1$s</string>
     <string name="category_offline">Creating a category needs a connection to the server.</string>
+    <string name="category_edit">Edit the lists and fields</string>
+    <string name="category_edit_title">Lists and fields: %1$s</string>
+    <string name="category_edit_help">Items keep the values already entered, even if you remove a choice or a field.</string>
+    <string name="category_saved">Category “%1$s” updated</string>
+    <string name="category_not_changed">The category was not changed: %1$s</string>
+    <string name="category_edit_offline">Changing a category needs a connection to the server.</string>
     <string name="create">Create</string>
     <string name="remove">Remove</string>
     <string name="clear">Clear</string>

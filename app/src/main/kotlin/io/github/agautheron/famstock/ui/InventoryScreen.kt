@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.QrCodeScanner
@@ -114,6 +115,7 @@ fun InventoryScreen(vm: AppViewModel, snackbar: SnackbarHostState) {
     val savePrefs = { prefs.save(listView, sortKey, sortDesc) }
     var confirmLogout by remember { mutableStateOf<Account?>(null) }
     var newCategory by remember { mutableStateOf(false) }
+    var editFields by remember { mutableStateOf<String?>(null) } // key of the category
     val today = remember { todayIso() }
 
     val scanPrompt = stringResource(R.string.scan_prompt)
@@ -233,6 +235,11 @@ fun InventoryScreen(vm: AppViewModel, snackbar: SnackbarHostState) {
                             choiceFields.forEach { field ->
                                 ChoiceFilter(field, choices[field.key]) { choices = if (it == null) choices - field.key else choices + (field.key to it) }
                             }
+                            category?.takeIf { state.supports(Features.EDIT_CATEGORIES) }?.let { key ->
+                                IconButton(onClick = { editFields = key }) {
+                                    Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.category_edit))
+                                }
+                            }
                             SortChip(sortKey) { sortKey = it; savePrefs() }
                             IconButton(onClick = { sortDesc = !sortDesc; savePrefs() }) {
                                 Icon(
@@ -295,6 +302,13 @@ fun InventoryScreen(vm: AppViewModel, snackbar: SnackbarHostState) {
             newCategory = false
             category = created.key
         }
+    }
+
+    editFields?.let { key ->
+        CategoryFieldsDialog(vm, key, onDismiss = { editFields = null }, onSaved = {
+            editFields = null
+            choices = emptyMap() // the chosen filter may no longer exist
+        })
     }
 
     confirmLogout?.let { target ->

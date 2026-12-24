@@ -101,6 +101,12 @@
     <string name="category_created">Catégorie « %1$s » créée</string>
     <string name="category_refused">La catégorie n\'a pas été créée : %1$s</string>
     <string name="category_offline">Créer une catégorie nécessite une connexion au serveur.</string>
+    <string name="category_edit">Modifier les listes et les champs</string>
+    <string name="category_edit_title">Listes et champs : %1$s</string>
+    <string name="category_edit_help">Les articles gardent les valeurs déjà saisies, même si vous retirez un choix ou un champ.</string>
+    <string name="category_saved">Catégorie « %1$s » modifiée</string>
+    <string name="category_not_changed">La catégorie n\'a pas été modifiée : %1$s</string>
+    <string name="category_edit_offline">Modifier une catégorie nécessite une connexion au serveur.</string>
     <string name="create">Créer</string>
     <string name="remove">Retirer</string>
     <string name="clear">Effacer</string>

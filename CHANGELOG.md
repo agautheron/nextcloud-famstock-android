@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0] - 2026-12-24
+
+### Added
+- Administrators can change the lists of choices and the other extra fields of a category from the
+  app: pencil button in the category tab (Stock 1.4 on the server, needs a connection). With Stock
+  1.4, books have a "Type" list: novel, paperback, graphic novel…
+
 ## [1.1.0] - 2026-12-08
 
 ### Added
