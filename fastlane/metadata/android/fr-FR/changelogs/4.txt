@@ -1,0 +1,2 @@
+- Les administrateurs peuvent modifier les listes de choix et les champs d'une catégorie depuis l'application : bouton crayon dans l'onglet de la catégorie (avec Stock 1.4)
+- Avec Stock 1.4, les livres ont une liste « Type » (roman, livre de poche, roman graphique…), utilisable comme filtre

@@ -124,6 +124,10 @@ class FamStockApi(private val login: ServerLogin, private val http: OkHttpClient
     fun createCategory(category: NewCategory): Category =
         json.decodeFromJsonElement(call(request(app("categories"), "POST", json.encodeToString(NewCategory.serializer(), category).toRequestBody(JSON_TYPE))))
 
+    /** Replaces the extra fields of a category (administrators only); known fields keep their key. */
+    fun updateCategoryFields(id: Long, fields: List<CategoryField>): Category =
+        json.decodeFromJsonElement(call(request(app("categories/$id"), "PUT", json.encodeToString(CategoryFieldsUpdate.serializer(), CategoryFieldsUpdate(fields)).toRequestBody(JSON_TYPE))))
+
     fun changes(since: Long?): Changes =
         json.decodeFromJsonElement(call(request(app("items", if (since != null) mapOf("since" to since.toString()) else emptyMap()))))
 

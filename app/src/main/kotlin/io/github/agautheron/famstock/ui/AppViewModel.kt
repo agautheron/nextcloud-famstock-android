@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.agautheron.famstock.R
 import io.github.agautheron.famstock.core.ApiException
 import io.github.agautheron.famstock.core.Category
+import io.github.agautheron.famstock.core.CategoryField
 import io.github.agautheron.famstock.core.Conflict
 import io.github.agautheron.famstock.core.Credentials
 import io.github.agautheron.famstock.core.FamStockApi
@@ -249,6 +250,39 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     message(R.string.category_offline)
                 }
             }
+            onDone(result.getOrNull())
+        }
+    }
+
+    /**
+     * Current version of a category, read from the server: its fields are saved as a whole,
+     * so editing an old copy could undo someone else's change. [onDone] gets null on failure.
+     */
+    fun loadCategory(key: String, onDone: (Category?) -> Unit) = categoryCall(onDone) { api ->
+        api.categories().firstOrNull { it.key == key } ?: throw ApiException(404, key)
+    }
+
+    /** Saves the extra fields of a category (administrators); [onDone] gets it, or null on failure. */
+    fun saveCategoryFields(category: Category, fields: List<CategoryField>, onDone: (Category?) -> Unit) =
+        categoryCall(
+            { saved ->
+                if (saved != null) message(R.string.category_saved, saved.name)
+                onDone(saved)
+            },
+        ) { it.updateCategoryFields(category.id, fields) }
+
+    private fun categoryCall(onDone: (Category?) -> Unit, call: (FamStockApi) -> Category) {
+        val a = account.value ?: return onDone(null)
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching { call(graph.api(a)) } }
+            result.onSuccess { category -> graph.store(a.id).update { it.addCategory(category) } }
+                .onFailure { e ->
+                    if (e is ApiException && e.status in 400..499) {
+                        message(R.string.category_not_changed, e.errors.values.firstOrNull() ?: e.message)
+                    } else {
+                        message(R.string.category_edit_offline)
+                    }
+                }
             onDone(result.getOrNull())
         }
     }

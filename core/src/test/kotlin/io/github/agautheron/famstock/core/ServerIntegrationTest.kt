@@ -80,6 +80,14 @@ class ServerIntegrationTest {
         store.update { it.addCategory(category) }
         assertEquals(listOf("length", "brakes"), store.current.category(category.key)!!.fields.map { it.key })
 
+        // an administrator adds a list of choices, then a choice; the other fields stay
+        assertTrue(store.current.supports(Features.EDIT_CATEGORIES))
+        val withList = api.updateCategoryFields(category.id, category.fields + CategoryField(label = "Type", type = "choice", options = listOf("Wood")))
+        assertEquals(listOf("length", "brakes", "type"), withList.fields.map { it.key })
+        api.updateCategoryFields(category.id, withList.fields.map { if (it.key == "type") it.copy(options = it.options + "Plastic") else it })
+        engine.sync()
+        assertEquals(listOf("Wood", "Plastic"), store.current.category(category.key)!!.fields.last().options)
+
         // offline: an item with extra values, lent, then returned
         val loans = emptyList<Loan>().startLoan(Loan.LENT, "Paul", "2026-11-01", due = "2026-11-15", contact = "06")!!
         val local = store.update {
